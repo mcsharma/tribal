@@ -158,8 +158,7 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
   so every circle read and write must check membership in `web/main/src/lib/dal/`.
   Non-members get "not found", never "forbidden", so nothing reveals that a
   circle exists.
-- **One circle per user is a product rule, not a schema rule.** The schema
-  allows many; the app enforces one for now.
+- **A user can be in any number of circles.** Home lists them.
 - **All members are equal.** Any member can add someone; `added_by_id`
   records who did.
 - **Reactions and comments attach to feedback targets**, not to posts or
@@ -196,7 +195,7 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 
 | Route | What it is |
 | --- | --- |
-| `/` | Signed out: intro + log in. In a circle: redirects to it. Otherwise: create a circle |
+| `/` | Signed out: intro + log in. Signed in: your circles + start a new one |
 | `/c/[circleId]` | The circle's feed: composer (text + photos), posts with reactions and comments |
 | `/c/[circleId]/members` | Members list + add someone by username or email |
 | `/login` | Email/password and Google sign-in |
