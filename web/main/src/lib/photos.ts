@@ -1,27 +1,20 @@
 import 'server-only'
 import { randomBytes } from 'node:crypto'
 import sharp from 'sharp'
+import { PHOTO_SIZES, photoObjectKey, type PhotoSize } from '@tribal/db'
 import { putObject } from './storage'
 
 export const MAX_PHOTOS_PER_POST = 10
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024 // 20 MB
 
-/**
- * Stored sizes. Each photo is resized once at upload, not per request:
- * `feed` fits the 680px feed column at ~1.5x density, `full` is for viewing
- * a photo on its own.
- */
-const SIZES = { feed: 1080, full: 2048 } as const
-export type PhotoSize = keyof typeof SIZES
+// Sizes and file names are shared with the seed (see @tribal/db).
+export { photoObjectKey, type PhotoSize } from '@tribal/db'
 
 // HEIC (iPhone's default) isn't decodable by sharp's prebuilt libvips, but
 // iOS converts to JPEG when a web page asks for "image/*".
 const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif', 'avif', 'tiff'])
 
 export class UnsupportedPhotoError extends Error {}
-
-export const photoObjectKey = (storageKey: string, size: PhotoSize) =>
-  `${storageKey}/${SIZES[size]}.webp`
 
 /**
  * Validates, cleans and stores an uploaded photo:
@@ -49,12 +42,12 @@ export async function processAndStorePhoto(input: Buffer) {
   const storageKey = `photos/${randomBytes(16).toString('hex')}`
 
   const outputs = await Promise.all(
-    (Object.keys(SIZES) as PhotoSize[]).map(async (size) => {
+    (Object.keys(PHOTO_SIZES) as PhotoSize[]).map(async (size) => {
       const { data, info } = await upright
         .clone()
         .resize({
-          width: SIZES[size],
-          height: SIZES[size],
+          width: PHOTO_SIZES[size],
+          height: PHOTO_SIZES[size],
           fit: 'inside',
           withoutEnlargement: true,
         })

@@ -22,6 +22,7 @@ export {
   ReactionType,
 } from './__generated__/prisma/enums'
 export * from './ids'
+export * from './photo-files'
 export * from './queries/circles'
 export * from './queries/comments'
 export * from './queries/media'

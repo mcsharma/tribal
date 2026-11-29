@@ -1,0 +1,5 @@
+# Demo photos for the seed (prisma/seed-storage.ts). They're personal, so
+# they stay on this machine: drop JPEG/PNG/WebP/AVIF files in here and
+# re-run `pnpm run db:seed`. Without any, the seed makes text-only posts.
+*
+!.gitignore

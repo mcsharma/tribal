@@ -7,18 +7,27 @@
 //   dave, erin @example.com        — circle "Book club" (plus alice)
 // Alice is in both circles; Bob and Carol can't see Book club, and Dave and
 // Erin can't see Friends — so circle privacy can be checked.
+//
+// Photos: any images in prisma/seed-photos/ (gitignored: they're personal)
+// become photo posts and the Friends cover. Needs the storage from
+// docker-compose; without photos or storage, every post is text.
 import { hashPassword } from 'better-auth/crypto'
 import { prisma } from '../src/client'
 import { createComment } from '../src/queries/comments'
 import { createPost } from '../src/queries/posts'
 import type { ReactionType } from '../src/__generated__/prisma/enums'
+import { loadDemoPhotos, openDemoStorage, type DemoPhoto } from './seed-storage'
 
 const DEMO_PASSWORD = 'password123'
 
 const CIRCLES = [
   {
     name: 'Friends',
+    description: 'Weekend plans, bad puns and the occasional sourdough.',
     postCount: 30,
+    // Posts (by index, 0 = oldest) that get photos, when there are any.
+    photoPosts: [27, 23, 18, 13, 8, 3],
+    hasCover: true,
     members: [
       { name: 'Alice Johnson', email: 'alice@example.com', username: 'alice' },
       { name: 'Bob Smith', email: 'bob@example.com', username: 'bob' },
@@ -27,7 +36,10 @@ const CIRCLES = [
   },
   {
     name: 'Book club',
+    description: 'One book a month, and long arguments about the ending.',
     postCount: 6,
+    photoPosts: [3],
+    hasCover: false,
     members: [
       { name: 'Dave Lee', email: 'dave@example.com', username: 'dave' },
       { name: 'Erin Park', email: 'erin@example.com', username: 'erin' },
@@ -60,10 +72,59 @@ const COMMENT_BODIES = [
 
 const REPLY_BODIES = ['Thanks!', 'Haha, right?', 'Next time for sure.']
 
+// A busy thread on each circle's newest post, so the discussion's preview,
+// "N more comments" and "Load N more replies" all have something to show.
+const THREAD_COMMENTS = [
+  'Saving this for later.',
+  'This made my whole week.',
+  'Wait, when was this?',
+  'Okay but who took the photos?',
+  'I need the recipe.',
+]
+const THREAD_REPLIES = [
+  'Same here!',
+  'Last Saturday, I think.',
+  'Carol did, obviously.',
+  'Seconding the recipe request.',
+  'Bringing snacks next time.',
+]
+
 const REACTIONS: ReactionType[] = ['LIKE', 'LOVE', 'HAHA', 'SAD', 'ANGRY']
+
+const PHOTO_CAPTIONS = [
+  'Had to share this one.',
+  'Highlight of the week, easily.',
+  'Still thinking about this.',
+  'Look what I found.',
+]
+const CAROUSEL_CAPTION = 'A few from the last couple of weeks.'
+
+/**
+ * The photos for a circle's `slot`-th photo post: one each in turn, except
+ * that Friends' second photo post is a carousel of all of them (up to 10).
+ */
+function photosFor(photos: DemoPhoto[], circleIndex: number, slot: number) {
+  if (circleIndex === 0 && slot === 1 && photos.length > 1) {
+    return photos.slice(0, 10)
+  }
+  return [photos[(slot + circleIndex * 2) % photos.length]!]
+}
 
 async function main() {
   const emails = CIRCLES.flatMap((c) => c.members.map((m) => m.email))
+
+  const { storage, reason } = await openDemoStorage()
+  const photos = storage ? await loadDemoPhotos() : []
+  if (!storage) console.warn(`Seeding without photos: ${reason}.`)
+
+  // Demo users' photo files go with their rows (deleted below).
+  if (storage) {
+    const old = await prisma.photoNode.findMany({
+      where: { media: { uploader: { email: { in: emails } } } },
+      select: { storageKey: true },
+    })
+    await storage.deleteFiles(old.map((p) => p.storageKey))
+  }
 
   // Deleting a circle cascades to its members, posts and feedback targets
   // (and so every reaction and comment in it); deleting a user cascades to
@@ -74,9 +135,16 @@ async function main() {
   await prisma.userNode.deleteMany({ where: { email: { in: emails } } })
 
   const password = await hashPassword(DEMO_PASSWORD)
-  const totals = { users: 0, posts: 0, reactions: 0, comments: 0, replies: 0 }
+  const totals = {
+    users: 0,
+    posts: 0,
+    photos: 0,
+    reactions: 0,
+    comments: 0,
+    replies: 0,
+  }
 
-  for (const c of CIRCLES) {
+  for (const [circleIndex, c] of CIRCLES.entries()) {
     const users = []
     for (const m of c.members) {
       const user = await prisma.userNode.create({
@@ -98,6 +166,7 @@ async function main() {
     const circle = await prisma.circleNode.create({
       data: {
         name: c.name,
+        description: c.description,
         createdById: creator!.id,
         members: {
           create: [
@@ -114,11 +183,26 @@ async function main() {
     // feedback target. Counts are filled in by database triggers.
     for (let i = 0; i < c.postCount; i++) {
       const author = users[i % users.length]!
+      // A photo post when this is one of the circle's photo slots. Each post
+      // gets its own copies, uploaded by its author (as the app requires).
+      const slot = photos.length ? c.photoPosts.indexOf(i) : -1
+      const postPhotos = slot >= 0 ? photosFor(photos, circleIndex, slot) : []
+      const mediaIds: bigint[] = []
+      for (const photo of postPhotos) {
+        mediaIds.push(await storage!.store(author.id, photo))
+      }
+      totals.photos += mediaIds.length
+      const text =
+        slot < 0
+          ? POST_BODIES[i % POST_BODIES.length]
+          : postPhotos.length > 1
+            ? CAROUSEL_CAPTION
+            : PHOTO_CAPTIONS[slot % PHOTO_CAPTIONS.length]
       const post = await createPost({
         authorId: author.id,
         circleId: circle.id,
-        body: `${POST_BODIES[i % POST_BODIES.length]} (#${i + 1})`,
-        mediaIds: [],
+        body: `${text} (#${i + 1})`,
+        mediaIds,
       })
 
       // Varied reactions from other members.
@@ -167,6 +251,68 @@ async function main() {
         }
       }
     }
+    // The busy thread: comments from everyone (author included), the first
+    // with five replies, reactions varied so "Popular" and "Recent" differ.
+    const newest = await prisma.postNode.findFirstOrThrow({
+      where: { circleId: circle.id },
+      orderBy: { id: 'desc' },
+    })
+    for (const [k, body] of THREAD_COMMENTS.entries()) {
+      const comment = await createComment({
+        parentTargetId: newest.targetId,
+        circleId: circle.id,
+        authorId: users[k % users.length]!.id,
+        body,
+      })
+      totals.comments++
+      const fans = users.filter((_, j) => (j + k) % 4 !== 0).slice(0, k % 4)
+      if (fans.length) {
+        await prisma.reactionEdge.createMany({
+          data: fans.map((u, j) => ({
+            targetId: comment.targetId,
+            userId: u.id,
+            type: REACTIONS[(j + k) % 3]!,
+          })),
+        })
+        totals.reactions += fans.length
+      }
+      if (k === 1) {
+        for (const [r, replyBody] of THREAD_REPLIES.entries()) {
+          const reply = await createComment({
+            parentTargetId: comment.targetId,
+            circleId: circle.id,
+            authorId: users[(r + 1) % users.length]!.id,
+            body: replyBody,
+          })
+          totals.replies++
+          if (r % 2 === 0) {
+            await prisma.reactionEdge.create({
+              data: {
+                targetId: reply.targetId,
+                userId: users[r % users.length]!.id,
+                type: 'LOVE',
+              },
+            })
+            totals.reactions++
+          }
+        }
+      }
+    }
+
+    // The cover: the first landscape photo (covers are wide), else the first.
+    if (c.hasCover && photos.length) {
+      const photo = photos.find((p) => p.landscape) ?? photos[0]!
+      const mediaId = await storage!.store(creator!.id, photo)
+      const cover = await prisma.photoNode.findUniqueOrThrow({
+        where: { mediaId },
+      })
+      await prisma.circleNode.update({
+        where: { id: circle.id },
+        data: { coverPhotoId: cover.id },
+      })
+      totals.photos++
+    }
+
     totals.users += users.length
     totals.posts += c.postCount
   }
@@ -185,7 +331,8 @@ async function main() {
   })
 
   console.log(
-    `Seeded ${CIRCLES.length} circles, ${totals.users} users, ${totals.posts} posts, ` +
+    `Seeded ${CIRCLES.length} circles, ${totals.users} users, ${totals.posts} posts ` +
+      `(${totals.photos} photos from ${photos.length} in prisma/seed-photos), ` +
       `${totals.reactions} reactions, ${totals.comments} comments, ${totals.replies} replies. ` +
       `Password for all: ${DEMO_PASSWORD}`,
   )
