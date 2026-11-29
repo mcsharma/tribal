@@ -161,12 +161,12 @@ function ExpandedDiscussion({
   return (
     <section
       aria-label="Comments"
-      className="border-surface-container mx-4 flex flex-col gap-4 border-t pt-3 pb-4 sm:mx-5"
+      className="border-surface-container mx-4 flex flex-col gap-2 border-t pt-3 pb-4 sm:mx-5"
     >
       {/* With no comments yet there's nothing to count or sort: just the
           box. (The post's comment button closes it again.) */}
       {post.commentCount > 0 && (
-        <div className="flex items-center justify-between gap-3">
+        <div className="mb-1 flex items-center justify-between gap-3">
           <button
             type="button"
             aria-expanded
@@ -214,6 +214,7 @@ function ExpandedDiscussion({
       )}
 
       <CommentBox
+        className="mt-1"
         targetId={post.targetId}
         viewer={viewer}
         label="Write a comment…"
@@ -541,11 +542,12 @@ function Bubble({
 // the centre of the comment avatar (32px); the curve's height with the centre
 // of the reply avatar (28px, 2px from the top).
 //
-// THREAD_LINE carries the line down past an item to the next one (none after
-// the last); THREAD_ITEM adds the curve into the item's avatar.
+// THREAD_LINE carries the line down past an item, across the gap-2, to the
+// next one (none after the last); THREAD_ITEM adds the curve into the item's
+// avatar.
 const THREAD_INDENT = 'ml-[15px] pl-6'
 const THREAD_LINE =
-  'relative before:pointer-events-none before:absolute before:top-0 before:-bottom-3 before:-left-6 before:border-l-2 before:border-outline-variant/50 last:before:hidden'
+  'relative before:pointer-events-none before:absolute before:top-0 before:-bottom-2 before:-left-6 before:border-l-2 before:border-outline-variant/50 last:before:hidden'
 const THREAD_ITEM = cn(
   THREAD_LINE,
   'after:pointer-events-none after:absolute after:top-0 after:-left-6 after:h-4 after:w-6 after:rounded-bl-xl after:border-b-2 after:border-l-2 after:border-outline-variant/50',
@@ -557,7 +559,7 @@ function Thread({ children }: { children: React.ReactNode }) {
     <div
       className={cn(
         THREAD_INDENT,
-        'before:border-outline-variant/50 relative flex flex-col gap-3 pt-3 before:absolute before:top-0 before:left-0 before:h-3 before:border-l-2',
+        'before:border-outline-variant/50 relative flex flex-col gap-2 pt-2 before:absolute before:top-0 before:left-0 before:h-2 before:border-l-2',
       )}
     >
       {children}
