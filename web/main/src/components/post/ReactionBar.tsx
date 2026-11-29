@@ -1,99 +1,79 @@
 'use client'
 
-import { useState } from 'react'
-import { MessageCircle, SmilePlus } from 'lucide-react'
-import type { ReactionStateDTO } from '@/lib/dal/dto'
+import { MessageSquare } from 'lucide-react'
+import type { PostDTO, ReactionStateDTO, UserSummaryDTO } from '@/lib/dal/dto'
 import { REACTIONS } from '@/lib/reactions'
-import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useReaction } from '@/components/feedback/useReaction'
-import {
-  ReactionPicker,
-  ReactionSummary,
-} from '@/components/feedback/ReactionPicker'
+import { ReactToggle } from '@/components/feedback/ReactionPicker'
 
 /**
- * A post's counts and actions. The main button toggles Like (or removes your
- * current reaction); the smiley button opens all five.
+ * A post's actions and counts: Love (or your reaction; hold it for the
+ * others), comments, and who reacted ("You, Elena + 4").
  */
 export function ReactionBar({
-  targetId,
-  state,
+  post,
+  viewer,
   onChange,
-  commentCount,
-  commentsOpen,
-  onToggleComments,
+  discussionOpen,
+  onToggleDiscussion,
 }: {
-  targetId: string
-  state: ReactionStateDTO
+  post: PostDTO
+  viewer: UserSummaryDTO
   onChange: (state: ReactionStateDTO) => void
-  commentCount: number
-  commentsOpen: boolean
-  onToggleComments: () => void
+  discussionOpen: boolean
+  onToggleDiscussion: () => void
 }) {
-  const { state: shown, react } = useReaction(targetId, state, onChange)
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const current = shown.viewerReaction
+  const { state, react } = useReaction(post.targetId, post, onChange)
+
+  // The server's list, adjusted for the viewer's (possibly optimistic)
+  // reaction so "You" appears and disappears instantly.
+  const reacted = state.viewerReaction !== null
+  const others = post.reactors.filter((r) => r.id !== viewer.id)
+  const names = [
+    ...(reacted ? ['You'] : []),
+    ...others.map((r) => r.name.split(' ')[0]!),
+  ].slice(0, 3)
+  const more = state.reactionCount - names.length
 
   return (
-    <div className="flex flex-col gap-2">
-      {(shown.reactionCount > 0 || commentCount > 0) && (
-        <div className="flex min-h-5 items-center justify-between text-sm text-muted-foreground">
-          <span className="flex items-center gap-1">
-            {shown.reactionCount > 0 && <ReactionSummary {...shown} />}
-          </span>
-          {commentCount > 0 && (
-            <button
-              type="button"
-              className="hover:underline"
-              aria-expanded={commentsOpen}
-              onClick={onToggleComments}
-            >
-              {commentCount === 1 ? '1 comment' : `${commentCount} comments`}
-            </button>
+    <div className="flex items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
+      <div className="flex items-center gap-0.5">
+        <ReactToggle
+          current={state.viewerReaction}
+          count={state.reactionCount}
+          onReact={react}
+        />
+        <button
+          type="button"
+          aria-label={`Comments (${post.commentCount})`}
+          aria-expanded={discussionOpen}
+          onClick={onToggleDiscussion}
+          className={cn(
+            iconButton,
+            'gap-1 px-2',
+            discussionOpen && 'text-brand',
           )}
-        </div>
-      )}
-
-      <div className="flex items-center gap-1 border-t border-border pt-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-pressed={current !== null}
-          className={cn(current && 'font-semibold text-primary')}
-          onClick={() => react(current ? null : 'LIKE')}
         >
-          <span aria-hidden>{REACTIONS[current ?? 'LIKE'].emoji}</span>
-          {REACTIONS[current ?? 'LIKE'].label}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Choose a reaction"
-          aria-expanded={pickerOpen}
-          onClick={() => setPickerOpen((open) => !open)}
-        >
-          <SmilePlus />
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-expanded={commentsOpen}
-          onClick={onToggleComments}
-        >
-          <MessageCircle />
-          Comment
-        </Button>
-        {pickerOpen && (
-          <ReactionPicker
-            current={current}
-            onPick={(type) => {
-              setPickerOpen(false)
-              react(type)
-            }}
-          />
-        )}
+          <MessageSquare className="size-5" />
+          {post.commentCount > 0 && <span>{post.commentCount}</span>}
+        </button>
       </div>
+
+      {state.reactionCount > 0 && (
+        <span className="bg-surface-container-low border-outline-variant/40 flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-label-sm">
+          <span aria-hidden className="shrink-0 tracking-tighter">
+            {state.topReactions.map((t) => REACTIONS[t].emoji).join('')}
+          </span>
+          <span className="truncate">
+            {names.join(', ')}
+            {more > 0 && ` + ${more}`}
+          </span>
+        </span>
+      )}
     </div>
   )
 }
+
+const iconButton =
+  'text-on-surface-variant hover:bg-surface-container focus-visible:ring-ring/30 inline-flex h-8 min-w-8 items-center justify-center rounded-full text-label-md transition-colors outline-none focus-visible:ring-[3px]'

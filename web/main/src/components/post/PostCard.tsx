@@ -1,74 +1,93 @@
 'use client'
 
 import { useState } from 'react'
-import type { PostDTO } from '@/lib/dal/dto'
-import { formatDateTime } from '@/lib/format'
+import type { PostDTO, UserSummaryDTO } from '@/lib/dal/dto'
+import { formatDateTime, formatWhen } from '@/lib/format'
 import { UserAvatar } from '@/components/UserAvatar'
+import { Discussion } from '@/components/feedback/Discussion'
 import { PostPhotos } from './PostPhotos'
 import { ReactionBar } from './ReactionBar'
-import { Comments } from '@/components/feedback/Comments'
 
+/**
+ * One post: author bubble, text, photos, reactions, and its discussion —
+ * a preview (top comment and its top reply) until opened.
+ */
 export function PostCard({
   post,
+  viewer,
   onUpdate,
 }: {
   post: PostDTO
-  /** Patches this post in the feed's cache (reactions, comment count). */
+  viewer: UserSummaryDTO
+  /** Patches this post in the feed's cache (reactions, comments). */
   onUpdate: (postId: string, patch: Partial<PostDTO>) => void
 }) {
-  const [commentsOpen, setCommentsOpen] = useState(false)
+  const [discussionOpen, setDiscussionOpen] = useState(false)
+  const update = (patch: Partial<PostDTO>) => onUpdate(post.id, patch)
 
   return (
-    <article className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
-      <header className="flex items-center gap-3">
-        <UserAvatar user={post.author} />
-        <div className="min-w-0">
-          <p className="font-semibold text-foreground">{post.author.name}</p>
-          <time
-            dateTime={post.createdAt}
-            suppressHydrationWarning
-            className="block text-xs text-muted-foreground"
-          >
-            {formatDateTime(post.createdAt)}
-          </time>
-        </div>
-      </header>
-
-      {post.body && (
-        <p className="break-words whitespace-pre-wrap">{post.body}</p>
-      )}
-      <PostPhotos photos={post.photos} />
-
-      <ReactionBar
-        targetId={post.targetId}
-        state={post}
-        onChange={(state) => onUpdate(post.id, state)}
-        commentCount={post.commentCount}
-        commentsOpen={commentsOpen}
-        onToggleComments={() => setCommentsOpen((open) => !open)}
+    <article className="flex gap-3" data-post-id={post.id}>
+      <UserAvatar
+        user={post.author}
+        className="ring-primary/25 mt-1 hidden shrink-0 ring-2 sm:flex"
       />
-      {commentsOpen && (
-        <div className="border-t border-border pt-3">
-          <Comments
-            targetId={post.targetId}
-            onCountChange={(count) =>
-              onUpdate(post.id, { commentCount: count })
-            }
-          />
-        </div>
-      )}
+      <div className="bg-surface-container-lowest dark:bg-surface-container-low border-outline-variant/30 min-w-0 flex-1 overflow-hidden rounded-2xl border shadow-sm sm:rounded-tl-sm">
+        <header className="border-surface-container mx-4 flex items-center gap-2.5 border-b py-3 sm:mx-5">
+          <UserAvatar user={post.author} size="sm" className="sm:hidden" />
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+            <span className="text-label-lg text-on-surface truncate">
+              {post.author.name}
+            </span>
+            <time
+              dateTime={post.createdAt}
+              title={formatDateTime(post.createdAt)}
+              suppressHydrationWarning
+              className="text-label-sm text-outline font-medium"
+            >
+              {formatWhen(post.createdAt)}
+            </time>
+          </div>
+        </header>
+
+        {post.body && (
+          <p className="text-on-surface-variant mx-4 mt-3 break-words whitespace-pre-wrap sm:mx-5">
+            {post.body}
+          </p>
+        )}
+        {post.photos.length > 0 && (
+          <div className="mt-3">
+            <PostPhotos photos={post.photos} />
+          </div>
+        )}
+
+        <ReactionBar
+          post={post}
+          viewer={viewer}
+          onChange={update}
+          discussionOpen={discussionOpen}
+          onToggleDiscussion={() => setDiscussionOpen((open) => !open)}
+        />
+        <Discussion
+          post={post}
+          viewer={viewer}
+          open={discussionOpen}
+          onOpenChange={setDiscussionOpen}
+          onUpdate={update}
+        />
+      </div>
     </article>
   )
 }
 
 export function PostCardSkeleton() {
   return (
-    <div className="animate-pulse rounded-lg border border-border bg-card p-4">
-      <div className="mb-3 flex items-center gap-3">
-        <div className="size-10 rounded-full bg-muted" />
-        <div className="h-4 w-32 rounded bg-muted" />
+    <div className="flex gap-3">
+      <div className="bg-surface-container-high mt-1 hidden size-10 shrink-0 animate-pulse rounded-full sm:block" />
+      <div className="bg-surface-container-lowest dark:bg-surface-container-low flex-1 animate-pulse rounded-2xl p-5 shadow-sm">
+        <div className="bg-surface-container-high mb-4 h-4 w-40 rounded" />
+        <div className="bg-surface-container-high mb-2 h-4 w-full rounded" />
+        <div className="bg-surface-container-high h-4 w-2/3 rounded" />
       </div>
-      <div className="h-4 w-3/4 rounded bg-muted" />
     </div>
   )
 }
