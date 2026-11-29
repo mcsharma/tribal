@@ -5,19 +5,26 @@ import {
   getTargetCounts,
   listComments,
   summarizeReactions,
+  type CommentCursor,
   type CommentRow,
   type FeedbackTargetWithOwner,
   type ReactionSummary,
 } from '@tribal/db'
 import { isViewerInCircle } from './circles'
 import { getViewer } from './session'
-import type { CommentDTO, ReactionStateDTO } from './dto'
+import type {
+  CommentDTO,
+  CommentPageDTO,
+  CommentSortDTO,
+  ReactionStateDTO,
+} from './dto'
 
 // Reactions and comments on any feedback target (posts, comments, …). The
 // permission rule is the same for every type: you can see a target, and so
 // react to or comment on it, iff you're in its circle.
 
-const COMMENTS_LIMIT = 200
+/** Comments (or replies) per page when a discussion or comment is expanded. */
+export const COMMENTS_PAGE_SIZE = 3
 
 /** The target, or null if it doesn't exist or the viewer can't see it. */
 export async function getAccessibleTarget(
@@ -45,25 +52,47 @@ export async function canCommentOn(
   }
 }
 
-/** Comments left on a target, oldest first, or null if not accessible. */
+/**
+ * One page of the comments left on a target (a post's comments, or a
+ * comment's replies), or null if the viewer can't see it.
+ */
 export async function getComments(
   parentTargetId: bigint,
-): Promise<CommentDTO[] | null> {
+  sort: CommentSortDTO,
+  cursor: string | null,
+): Promise<CommentPageDTO | null> {
   const viewer = await getViewer()
   const parent = viewer ? await getAccessibleTarget(parentTargetId) : null
   if (!viewer || !parent) return null
 
-  const comments = await listComments({ parentTargetId, limit: COMMENTS_LIMIT })
+  const page = await listComments({
+    parentTargetId,
+    sort: sort === 'recent' ? 'RECENT' : 'POPULAR',
+    cursor: parseCommentCursor(cursor),
+    limit: COMMENTS_PAGE_SIZE,
+  })
   const reactions = await summarizeReactions({
-    targetIds: comments.map((c) => c.targetId),
+    targetIds: page.comments.map((c) => c.targetId),
     viewerId: viewer.id,
   })
   // Every comment here shares the same parent, so one answer for all: they
   // can be replied to only if they're comments on a post.
   const canReply = parent.targetType === 'POST'
-  return comments.map((c) =>
-    toCommentDTO(c, reactions.get(c.targetId)!, canReply),
-  )
+  return {
+    comments: page.comments.map((c) =>
+      toCommentDTO(c, reactions.get(c.targetId)!, canReply),
+    ),
+    nextCursor: page.nextCursor
+      ? `${page.nextCursor.reactionCount}.${page.nextCursor.id}`
+      : null,
+  }
+}
+
+/** "<reactionCount>.<id>" → cursor; anything malformed starts over. */
+function parseCommentCursor(cursor: string | null): CommentCursor | null {
+  const match = cursor?.match(/^(\d{1,9})\.(\d{1,19})$/)
+  if (!match) return null
+  return { reactionCount: Number(match[1]), id: BigInt(match[2]!) }
 }
 
 /** Fresh reaction state for one target, e.g. after the viewer reacted. */

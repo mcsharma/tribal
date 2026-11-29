@@ -6,8 +6,10 @@ import {
   listCirclesForUser,
   type CircleSummary,
 } from '@tribal/db'
+import { photoObjectKey } from '@/lib/photos'
+import { signedGetUrl } from '@/lib/storage'
 import { getViewer } from './session'
-import type { CircleDTO, CircleMemberDTO } from './dto'
+import type { CircleDetailDTO, CircleDTO, CircleMemberDTO } from './dto'
 
 /**
  * Circles the signed-in viewer belongs to ([] when signed out). Circles are
@@ -37,7 +39,7 @@ export async function isViewerInCircle(circleId: bigint): Promise<boolean> {
 
 /** The circle, or null if it doesn't exist or the viewer isn't a member. */
 export const getCircleForViewer = cache(
-  async (circleId: bigint): Promise<CircleDTO | null> => {
+  async (circleId: bigint): Promise<CircleDetailDTO | null> => {
     if (!(await isViewerInCircle(circleId))) return null
     const circle = await getCircle(circleId)
     if (!circle) return null
@@ -45,6 +47,12 @@ export const getCircleForViewer = cache(
       id: circle.id.toString(),
       name: circle.name,
       memberCount: circle._count.members,
+      description: circle.description,
+      coverUrl: circle.coverPhoto
+        ? await signedGetUrl(
+            photoObjectKey(circle.coverPhoto.storageKey, 'feed'),
+          )
+        : null,
     }
   },
 )

@@ -79,3 +79,43 @@ export async function summarizeReactions({
   for (const r of mine) summaries.get(r.targetId)!.viewerType = r.type
   return summaries
 }
+
+/**
+ * Up to `perTarget` people who reacted to each target, for "Elena, Sam + 3":
+ * the viewer first if they reacted, then most recent first. One query for
+ * any number of targets; targets without reactions are absent.
+ */
+export async function listReactors({
+  targetIds,
+  viewerId,
+  perTarget,
+}: {
+  targetIds: bigint[]
+  viewerId: string
+  perTarget: number
+}): Promise<Map<bigint, { id: string; name: string }[]>> {
+  const result = new Map<bigint, { id: string; name: string }[]>()
+  if (targetIds.length === 0) return result
+  const rows = await prisma.$queryRaw<
+    { target_id: bigint; user_id: string; name: string }[]
+  >`
+    SELECT r.target_id, r.user_id, u.name
+    FROM (
+      SELECT target_id, user_id,
+        ROW_NUMBER() OVER (
+          PARTITION BY target_id
+          ORDER BY (user_id = ${viewerId}) DESC, created_at DESC
+        ) AS rank
+      FROM reaction_edges
+      WHERE target_id = ANY(${targetIds}::bigint[])
+    ) r
+    JOIN user_nodes u ON u.id = r.user_id
+    WHERE r.rank <= ${perTarget}
+    ORDER BY r.target_id, r.rank`
+  for (const row of rows) {
+    const list = result.get(row.target_id) ?? []
+    list.push({ id: row.user_id, name: row.name })
+    result.set(row.target_id, list)
+  }
+  return result
+}

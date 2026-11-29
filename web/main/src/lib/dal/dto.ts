@@ -19,6 +19,13 @@ export type CircleDTO = {
   memberCount: number
 }
 
+/** A circle as its own header shows it. */
+export type CircleDetailDTO = CircleDTO & {
+  description: string | null
+  /** Signed URL of the cover photo (feed size), or null for the gradient. */
+  coverUrl: string | null
+}
+
 export type CircleMemberDTO = {
   user: UserSummaryDTO
   addedBy: UserSummaryDTO | null
@@ -54,6 +61,13 @@ export type PostDTO = ReactionStateDTO & {
   photos: PhotoDTO[]
   /** Comments directly on the post (replies not included). */
   commentCount: number
+  /**
+   * Up to 3 people who reacted, the viewer first if they did, for
+   * "You, Elena + 4".
+   */
+  reactors: { id: string; name: string }[]
+  /** The most popular comment, with its most popular reply, or null. */
+  previewComment: CommentPreviewDTO | null
 }
 
 export type PostPageDTO = {
@@ -71,4 +85,15 @@ export type CommentDTO = ReactionStateDTO & {
   replyCount: number
   /** Whether it can be replied to (only comments on posts: two levels). */
   canReply: boolean
+}
+
+export type CommentPreviewDTO = CommentDTO & { topReply: CommentDTO | null }
+
+/** How comments and replies are ordered (see CommentSort in @tribal/db). */
+export type CommentSortDTO = 'popular' | 'recent'
+
+export type CommentPageDTO = {
+  comments: CommentDTO[]
+  /** Opaque; pass back as ?cursor= for the next page. */
+  nextCursor: string | null
 }
