@@ -32,8 +32,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       data-scroll-behavior="smooth"
     >
       <body>
-        {/* The nav bar lives in (app)/layout.tsx; /login and /dev are
-            full-page. */}
+        {/* The nav bar lives in components/AppShell.tsx; the signed-out home
+            and /dev are full-page. */}
         <SWRProvider>{children}</SWRProvider>
       </body>
     </html>

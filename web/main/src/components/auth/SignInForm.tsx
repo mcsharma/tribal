@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-export function LoginForm() {
+export function SignInForm() {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [isPending, setIsPending] = useState(false)
@@ -36,7 +36,7 @@ export function LoginForm() {
       setError(error.message ?? 'Something went wrong.')
       return
     }
-    router.push('/')
+    // Already on /: re-render it with the session to show the signed-in home.
     router.refresh()
   }
 

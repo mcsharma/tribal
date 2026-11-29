@@ -36,7 +36,7 @@ Log in as `alice@example.com` / `password123` (also `bob@…`, `carol@…` in th
 | `pnpm run lint` / `lint:fix` | ESLint in every package (one shared `web/eslint.config.js`)   |
 | `pnpm run db:migrate`   | `prisma migrate dev` — create + apply a migration from schema edits |
 | `pnpm run db:generate`  | Regenerate the Prisma client                                       |
-| `pnpm run db:seed`      | Re-create demo circles, users, posts, reactions, comments (idempotent) |
+| `pnpm run db:seed`      | Re-create demo circles, users, posts, reactions, comments (idempotent). Images in `db/prisma/seed-photos/` (gitignored, local only) become photo posts and the Friends cover |
 | `pnpm run db:reset`     | Drop + re-apply all migrations (destructive). Doesn't seed: run `db:seed` after |
 | `pnpm run db:studio`    | Prisma Studio                                                      |
 
@@ -82,7 +82,7 @@ Which tool to reach for:
 
 | Need | Pattern |
 | --- | --- |
-| Content with no per-request data | Leave it outside `<Suspense>`: it's prerendered into the static shell (e.g. the nav frame, `/login`) |
+| Content with no per-request data | Leave it outside `<Suspense>`: it's prerendered into the static shell (e.g. the nav frame, `/dev/components`) |
 | Per-request data (session, params, uncached DB reads) | Render it inside `<Suspense>`; it streams in. A DB read that touches no request API needs `await connection()` |
 | Data shared by all viewers that changes rarely | `'use cache'` + `cacheTag`/`cacheLife`; invalidate with `updateTag` after a write |
 | First page on the server, more in the browser | Server-render page 1, pass it to a Client Component using SWR `useSWRInfinite` with `fallbackData`; later pages come from a Route Handler |
@@ -195,12 +195,11 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 
 | Route | What it is |
 | --- | --- |
-| `/` | Signed out: intro + log in. Signed in: your circles + start a new one |
-| `/c/[circleId]` | The circle's feed: composer (text + photos), posts with reactions and comments |
+| `/` | Signed out: the sign-in screen (no separate login route). Signed in: redirects to the circle you last opened (cookie `tribal_last_circle`), or "start your first circle" |
+| `/c/[circleId]` | The circle's feed ("Updates"): hero, posts with reactions and a discussion preview (top comment + its top reply), floating composer |
 | `/c/[circleId]/members` | Members list + add someone by username or email |
-| `/login` | Email/password and Google sign-in |
 | `GET /api/circles/[circleId]/posts?cursor=` | Feed pages for SWR "Load more" |
-| `GET /api/feedback/[targetId]/comments` | Comments on any target (a post's comments, a comment's replies), loaded when opened |
+| `GET /api/feedback/[targetId]/comments?sort=popular\|recent&cursor=` | One page (3) of comments on any target (a post's comments, a comment's replies), loaded when expanded |
 | `POST /api/media` | Upload one photo (multipart `file`) |
 
 - **Writes** are Server Actions in `web/main/src/lib/actions/`: create

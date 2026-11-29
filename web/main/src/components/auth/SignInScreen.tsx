@@ -1,13 +1,9 @@
-import type { Metadata } from 'next'
 import { EyeOff, Flame, HandHeart, Hourglass } from 'lucide-react'
-import { LoginForm } from './LoginForm'
+import { SignInForm } from './SignInForm'
 
-export const metadata: Metadata = { title: 'Sign in' }
-
-// Stitch "sign_in_sign_up" screen. No request data here → fully static,
-// prerendered at build time. The form is a Client Component that talks to
-// Better Auth from the browser.
-export default function LoginPage() {
+// Stitch "sign_in_sign_up" screen: the signed-out home page (app/page.tsx).
+// The form is a Client Component that talks to Better Auth from the browser.
+export function SignInScreen() {
   return (
     <main className="relative flex min-h-dvh flex-col items-center overflow-hidden px-4 pt-10 pb-16 sm:pt-14">
       {/* Ambient warm glow behind the brand. */}
@@ -35,7 +31,7 @@ export default function LoginPage() {
 
       <div className="grid w-full max-w-4xl items-start gap-8 lg:grid-cols-12">
         <div className="lg:col-span-7">
-          <LoginForm />
+          <SignInForm />
         </div>
         <ul className="bg-surface-container-low space-y-4 rounded-xl p-5 shadow-sm lg:col-span-5 lg:mt-2">
           <Principle
