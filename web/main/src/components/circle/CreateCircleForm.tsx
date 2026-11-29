@@ -2,8 +2,10 @@
 
 import { useActionState } from 'react'
 import { createCircleAction, type FormState } from '@/lib/actions/circles'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 export function CreateCircleForm() {
   const [state, formAction, isPending] = useActionState<FormState, FormData>(
@@ -12,10 +14,10 @@ export function CreateCircleForm() {
   )
   return (
     <form action={formAction} className="flex flex-col gap-3">
-      <label htmlFor="circle-name" className="text-sm font-medium">
-        Circle name
-      </label>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="circle-name" className="text-label-md">
+          Circle name
+        </Label>
         <Input
           id="circle-name"
           name="name"
@@ -24,13 +26,15 @@ export function CreateCircleForm() {
           maxLength={60}
           aria-invalid={state?.ok === false || undefined}
         />
-        <Button type="submit" size="md" disabled={isPending}>
-          {isPending ? 'Creating…' : 'Create circle'}
-        </Button>
       </div>
       {state?.ok === false && (
-        <p className="text-sm text-destructive">{state.error}</p>
+        <Alert variant="danger">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       )}
+      <Button type="submit" size="lg" disabled={isPending} className="self-end">
+        {isPending ? 'Creating…' : 'Create circle'}
+      </Button>
     </form>
   )
 }

@@ -1,45 +1,64 @@
 import Link from 'next/link'
+import { Flame } from 'lucide-react'
 import { getViewer } from '@/lib/dal/session'
+import { getViewerCircleList } from '@/lib/dal/circles'
 import { Button } from '@/components/ui/button'
-import { UserAvatar } from '@/components/UserAvatar'
-import { SignOutButton } from '@/components/SignOutButton'
+import { CircleNav } from '@/components/nav/CircleNav'
+import { UserMenu } from '@/components/nav/UserMenu'
 
-// Static part of the nav: rendered into the prerendered shell.
+// Three columns: logo | circle tabs | user menu. The logo is static (in the
+// prerendered shell); the rest depends on the session and streams in.
 export function NavBarFrame({ children }: { children: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-[680px] items-center justify-between gap-4 px-4">
-        <Link href="/" className="text-lg font-bold text-primary">
-          Tribal
+    <header className="bg-surface/90 sticky top-0 z-40 shadow-[0_1px_8px_rgb(92_60_40/0.06)] backdrop-blur-xl">
+      <div className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
+        <Link
+          href="/"
+          className="flex items-center gap-2 justify-self-start rounded-xl"
+        >
+          <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl shadow-sm">
+            <Flame className="size-5" fill="currentColor" />
+          </span>
+          <span className="font-heading text-headline-sm text-brand hidden sm:inline">
+            Tribal
+          </span>
         </Link>
-        <div className="flex items-center gap-2">{children}</div>
+        {children}
       </div>
     </header>
   )
 }
 
 // Dynamic part: depends on the session cookie, so it streams in behind
-// <Suspense> (see app/layout.tsx).
+// <Suspense> (see components/AppShell.tsx).
 export async function NavBarViewer() {
   const viewer = await getViewer()
   if (!viewer) {
     return (
-      <Button render={<Link href="/login" />} nativeButton={false}>
-        Log in
+      <Button
+        className="col-start-3 justify-self-end"
+        render={<Link href="/" />}
+        nativeButton={false}
+      >
+        Sign in
       </Button>
     )
   }
+  const circles = await getViewerCircleList()
   return (
     <>
-      <span className="flex items-center gap-2 py-1 pr-3 pl-1 text-sm font-medium">
-        <UserAvatar user={viewer} size="sm" />
-        {viewer.name.split(' ')[0]}
-      </span>
-      <SignOutButton />
+      <CircleNav circles={circles} />
+      <UserMenu
+        viewer={viewer}
+        circles={circles}
+        className="col-start-3 justify-self-end"
+      />
     </>
   )
 }
 
 export function NavBarViewerSkeleton() {
-  return <div className="h-8 w-24 animate-pulse rounded-full bg-muted" />
+  return (
+    <div className="bg-muted col-start-3 h-9 w-28 animate-pulse justify-self-end rounded-full" />
+  )
 }

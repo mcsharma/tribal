@@ -15,7 +15,7 @@ export function UserAvatar({
   className,
 }: {
   user: { name: string; image: string | null }
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
   className?: string
 }) {
   return (
