@@ -3,12 +3,11 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { unstable_serialize } from 'swr/infinite'
-import { ImagePlus, Loader2, X } from 'lucide-react'
+import { ArrowUpRight, ImagePlus, Loader2, X } from 'lucide-react'
 import { createPostAction, type CreatePostState } from '@/lib/actions/posts'
-import type { PhotoDTO, UserSummaryDTO } from '@/lib/dal/dto'
+import type { PhotoDTO } from '@/lib/dal/dto'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { UserAvatar } from '@/components/UserAvatar'
+import { cn } from '@/lib/utils'
 import { getFeedKey } from './feed-key'
 
 // Keep in sync with MAX_PHOTOS_PER_POST / MAX_PHOTO_BYTES in lib/photos.ts
@@ -34,16 +33,19 @@ async function uploadPhoto(file: File): Promise<PhotoDTO> {
 }
 
 /**
- * New-post form. Photos upload as soon as they're picked (POST /api/media),
- * so by the time you press Post only their IDs go with the text. On success
- * the feed is revalidated through SWR.
+ * New-post box, floating at the bottom of the circle. Photos upload as soon
+ * as they're picked (POST /api/media), so by the time you press Send only
+ * their IDs go with the text. On success the feed is revalidated through SWR
+ * and scrolled to the top, where the new post appears.
  */
 export function Composer({
-  viewer,
   circleId,
+  circleName,
+  memberCount,
 }: {
-  viewer: UserSummaryDTO
   circleId: string
+  circleName: string
+  memberCount: number
 }) {
   const { mutate } = useSWRConfig()
   const [body, setBody] = useState('')
@@ -73,6 +75,7 @@ export function Composer({
         return []
       })
       await mutate(unstable_serialize(getFeedKey(circleId)))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     return result
   }, null)
@@ -120,35 +123,45 @@ export function Composer({
     !failed &&
     (body.trim() !== '' || ready.length > 0)
 
+  const [focused, setFocused] = useState(false)
+  const roomy = focused || body !== '' || photos.length > 0
+
   return (
     <form
       action={formAction}
-      className="rounded-lg border border-border bg-card p-4 shadow-xs"
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
+      }}
+      className="bg-surface-container-lowest dark:bg-surface-container-high border-outline-variant/30 pointer-events-auto mx-auto w-full max-w-2xl rounded-2xl border p-3 shadow-lg sm:p-4"
     >
       <input type="hidden" name="circleId" value={circleId} />
       {ready.map((p) => (
         <input key={p.key} type="hidden" name="mediaId" value={p.mediaId} />
       ))}
 
-      <div className="flex gap-3">
-        <UserAvatar user={viewer} />
-        <Textarea
-          name="body"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          placeholder={`What's on your mind, ${viewer.name.split(' ')[0]}?`}
-          aria-invalid={state?.ok === false || undefined}
-          disabled={isPending}
-          maxLength={5000}
-        />
-      </div>
+      <textarea
+        name="body"
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder={`Share something with ${circleName}…`}
+        aria-label="New post"
+        aria-invalid={state?.ok === false || undefined}
+        disabled={isPending}
+        maxLength={5000}
+        rows={roomy ? 3 : 1}
+        className="text-body-md text-on-surface placeholder:text-on-surface-variant/70 w-full resize-none bg-transparent px-1 outline-none"
+      />
 
       {photos.length > 0 && (
-        <ul className="mt-3 grid grid-cols-5 gap-2" aria-label="Photos to post">
+        <ul
+          className="mt-2 grid grid-cols-5 gap-2 sm:grid-cols-8"
+          aria-label="Photos to post"
+        >
           {photos.map((p) => (
             <li
               key={p.key}
-              className="relative aspect-square overflow-hidden rounded-md bg-muted"
+              className="bg-surface-container relative aspect-square overflow-hidden rounded-lg"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -166,7 +179,7 @@ export function Composer({
               )}
               {p.status === 'error' && (
                 <span
-                  className="absolute inset-0 flex items-center justify-center bg-destructive/80 p-1 text-center text-[10px] leading-tight text-destructive-foreground"
+                  className="bg-destructive/85 text-destructive-foreground absolute inset-0 flex items-center justify-center p-1 text-center text-[10px] leading-tight"
                   title={p.error}
                 >
                   {p.error}
@@ -185,7 +198,7 @@ export function Composer({
         </ul>
       )}
 
-      <div className="mt-3 flex items-center gap-3">
+      <div className={cn('flex items-center gap-2', roomy ? 'mt-3' : 'mt-1')}>
         <input
           ref={fileInput}
           type="file"
@@ -197,29 +210,37 @@ export function Composer({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="icon-md"
+          aria-label="Add photos"
           disabled={isPending || photos.length >= MAX_PHOTOS}
           onClick={() => fileInput.current?.click()}
+          className="text-on-surface-variant"
         >
           <ImagePlus />
-          Photo
         </Button>
         {photos.length > 0 && (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-label-sm text-on-surface-variant">
             {photos.length}/{MAX_PHOTOS}
           </span>
         )}
-        <div className="ml-auto flex items-center gap-3">
-          {state?.ok === false && (
-            <p className="text-sm text-destructive">{state.error}</p>
-          )}
-          {failed && !state && (
-            <p className="text-sm text-destructive">
+        <div className="ml-auto flex min-w-0 items-center gap-3">
+          {state?.ok === false ? (
+            <p className="text-danger-foreground text-body-sm truncate">
+              {state.error}
+            </p>
+          ) : failed ? (
+            <p className="text-danger-foreground text-body-sm truncate">
               Remove photos that failed to upload.
             </p>
+          ) : (
+            <span className="text-label-sm text-on-surface-variant hidden sm:inline">
+              Visible to{' '}
+              {memberCount === 1 ? 'only you' : `${memberCount} members`}
+            </span>
           )}
           <Button type="submit" size="md" disabled={!canPost}>
-            {isPending ? 'Posting…' : uploading ? 'Uploading…' : 'Post'}
+            {isPending ? 'Sending…' : uploading ? 'Uploading…' : 'Send'}
+            {!isPending && !uploading && <ArrowUpRight />}
           </Button>
         </div>
       </div>

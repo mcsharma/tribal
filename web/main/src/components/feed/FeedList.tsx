@@ -1,7 +1,7 @@
 'use client'
 
 import useSWRInfinite from 'swr/infinite'
-import type { PostDTO, PostPageDTO } from '@/lib/dal/dto'
+import type { PostDTO, PostPageDTO, UserSummaryDTO } from '@/lib/dal/dto'
 import { PostCard } from '@/components/post/PostCard'
 import { Button } from '@/components/ui/button'
 import { getFeedKey } from './feed-key'
@@ -18,9 +18,11 @@ import { getFeedKey } from './feed-key'
  */
 export function FeedList({
   circleId,
+  viewer,
   initialPage,
 }: {
   circleId: string
+  viewer: UserSummaryDTO
   initialPage: PostPageDTO
 }) {
   const { data, error, size, setSize, isValidating, mutate } =
@@ -52,23 +54,28 @@ export function FeedList({
     )
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       {posts.map((post) => (
-        <PostCard key={post.id} post={post} onUpdate={updatePost} />
+        <PostCard
+          key={post.id}
+          post={post}
+          viewer={viewer}
+          onUpdate={updatePost}
+        />
       ))}
       {posts.length === 0 && (
-        <p className="py-8 text-center text-muted-foreground">
-          No posts yet. Share the first one.
+        <p className="text-on-surface-variant py-10 text-center">
+          No posts yet. Share the first one below.
         </p>
       )}
       {error && (
-        <p className="text-sm text-destructive">
+        <p className="text-danger-foreground text-body-sm">
           Couldn’t load posts. {String(error.message)}
         </p>
       )}
       {hasMore && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="md"
           className="self-center"
           disabled={isLoadingMore}

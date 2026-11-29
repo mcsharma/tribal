@@ -37,16 +37,16 @@ async function Members({
   if (!members) notFound()
 
   return (
-    <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-4 shadow-xs">
+    <section className="bg-surface-container-lowest dark:bg-surface-container-low border-outline-variant/30 mx-auto flex w-full max-w-2xl flex-col gap-5 rounded-2xl border p-5 shadow-sm">
       <AddMemberForm circleId={circleId!.toString()} />
-      <ul className="flex flex-col divide-y divide-border">
+      <ul className="divide-surface-container flex flex-col divide-y">
         {members.map((m) => (
           <li key={m.user.id} className="flex items-center gap-3 py-3">
             <UserAvatar user={m.user} />
             <div className="min-w-0">
-              <p className="font-semibold">{m.user.name}</p>
+              <p className="text-label-lg">{m.user.name}</p>
               <p
-                className="text-sm text-muted-foreground"
+                className="text-body-sm text-on-surface-variant"
                 suppressHydrationWarning
               >
                 @{m.user.username} · joined {formatMonthYear(m.joinedAt)}

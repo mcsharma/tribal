@@ -10,7 +10,8 @@ import { FeedList } from '@/components/feed/FeedList'
 import { PostCardSkeleton } from '@/components/post/PostCard'
 
 /**
- * A circle's feed: composer, then every member's posts, newest first. The
+ * A circle's feed ("Updates"): every member's posts, newest first, each with
+ * its discussion in preview, and a composer floating at the bottom. The
  * first page renders on the server; FeedList takes over in the browser.
  */
 export async function generateMetadata({
@@ -36,25 +37,37 @@ async function CircleFeed({
 }) {
   const circleId = parseSnowflake((await params).circleId)
   if (circleId === null) notFound()
-  const [viewer, firstPage] = await Promise.all([
+  const [viewer, circle, firstPage] = await Promise.all([
     getViewer(),
+    getCircleForViewer(circleId),
     getCircleFeedPage(circleId),
   ])
-  if (!viewer || !firstPage) notFound()
+  if (!viewer || !circle || !firstPage) notFound()
 
-  const id = circleId.toString()
   return (
     <>
-      <Composer viewer={viewer} circleId={id} />
-      <FeedList circleId={id} initialPage={firstPage} />
+      {/* Bottom padding so the last post can scroll above the composer. */}
+      <div className="pb-36">
+        <FeedList
+          circleId={circle.id}
+          viewer={viewer}
+          initialPage={firstPage}
+        />
+      </div>
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-background via-background/80 to-transparent px-4 pt-8 pb-4">
+        <Composer
+          circleId={circle.id}
+          circleName={circle.name}
+          memberCount={circle.memberCount}
+        />
+      </div>
     </>
   )
 }
 
 function FeedSkeleton() {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="h-32 animate-pulse rounded-lg bg-muted" />
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <PostCardSkeleton />
       <PostCardSkeleton />
     </div>
