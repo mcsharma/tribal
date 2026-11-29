@@ -99,10 +99,11 @@ not-found UI with HTTP **200** (the shell's status is already sent) plus a
 - Server Components read the viewer via `getViewer()`
   (`lib/dal/session.ts`, deduped per request). Server Actions must
   re-check auth themselves — they're public HTTP endpoints.
-- Tables (`users`, `sessions`, `accounts`, `verifications`) live in
-  `web/db/prisma/schema.prisma`. Better Auth talks to Prisma by
-  model/field name — keep those names as Better Auth expects; columns/tables
-  are mapped to our snake_case conventions.
+- Its tables (`user_nodes`, `session_nodes`, `account_nodes`,
+  `verification_nodes`) live in `web/db/prisma/schema.prisma`. Better Auth
+  talks to Prisma by model/field name: field names stay as Better Auth
+  expects, and our `…Node` model names are mapped with `modelName` in
+  `lib/auth.ts`.
 - `username` is an extra user field, derived from the email at sign-up
   (`databaseHooks` in `auth.ts`); clients can't set it.
 
@@ -129,7 +130,7 @@ unique, compact in URLs (e.g. `/posts/116808394517512231`).
   default — so Prisma, raw SQL and any other writer get IDs automatically.
   Constants are mirrored in `web/db/src/ids.ts` (`decodeSnowflake`,
   `parseSnowflake`); keep them in sync.
-- **Domain tables** (posts, …) store it as `BIGINT`. **Better Auth's tables**
+- **Domain nodes** (posts, …) store it as `BIGINT`. **Better Auth's nodes**
   store the same value as `TEXT`, because Better Auth JSON-serializes those
   rows and JS `BigInt` isn't JSON-serializable. It's configured with
   `generateId: false`, so it defers to the column default.
@@ -143,12 +144,16 @@ unique, compact in URLs (e.g. `/posts/116808394517512231`).
 | 0–2047    | Postgres logical shards — the constant inside each shard's `next_id()`. Today only **0**. |
 | 2048–4095 | Out-of-database generators (services, workers, batch jobs) — from config (`GENERATOR_ID`) or leased from a registry at startup. |
 
-New tables: `id BigInt @id @default(dbgenerated("next_id()"))`.
+New node tables: `id BigInt @id @default(dbgenerated("next_id()"))`.
 
 ## Data model
 
 Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 
+- **Nodes and edges.** A table that generates its own ID is a node (model
+  `PostNode`, table `post_nodes`); a table that connects nodes, with a
+  composite key and no ID, is an edge (`ReactionEdge`, `reaction_edges`).
+  This includes Better Auth's tables. Enums keep plain names.
 - **Circles are secret.** A circle's posts are visible only to its members,
   so every circle read and write must check membership in `web/main/src/lib/dal/`.
   Non-members get "not found", never "forbidden", so nothing reveals that a
@@ -159,7 +164,7 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
   records who did.
 - **Reactions and comments attach to feedback targets**, not to posts or
   comments directly. Anything people can react to or comment on owns one
-  `feedback_targets` row (posts and comments today) through a unique
+  `feedback_target_nodes` row (posts and comments today) through a unique
   `target_id` column. A comment is left on a target (`parent_target_id`) and
   owns one too, which is how comments get reactions and replies. Replies go
   two levels deep (comments on posts, replies to those), an app rule.
@@ -167,17 +172,24 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
   `target_id` column, add a `FeedbackTargetType` value and an `owner…`
   back-relation in `schema.prisma`, a case in `findFeedbackTarget()`
   (`web/db/src/queries/targets.ts`), and attach the
-  `feedback_targets_delete_owned()` trigger to the new table. Reactions,
+  `feedback_target_nodes_delete_owned()` trigger to the new table. Reactions,
   comments, permissions and the UI then work unchanged.
 - **Permissions for feedback** are one rule for every type: a target's
   `circle_id` says who can see it (`getAccessibleTarget()` in
   `web/main/src/lib/dal/feedback.ts`).
-- **Counts are maintained by Postgres triggers** on `reactions` and
-  `comments`: `feedback_targets.reaction_count` and `comment_count` (direct
+- **Counts are maintained by Postgres triggers** on `reaction_edges` and
+  `comment_nodes`: `feedback_target_nodes.reaction_count` and `comment_count` (direct
   comments only, so a post's count excludes replies). Deleting a post or
   comment deletes its target, which cascades to its reactions and the
   comments on it. App code never writes counts.
-- **Photos**: up to 10 per post. See "Photos and storage" below.
+- **Media** is split by kind. A post attaches `media_nodes` rows (through
+  `post_media_edges`, in order), and each media row is owned by one
+  kind-specific node: `photo_nodes` (storage key, dimensions) or
+  `video_nodes` (status, duration; not used yet). It's the same pattern as
+  feedback targets: `findMedia()` in `web/db/src/queries/media.ts` returns a
+  typed `owner`, and deleting a photo or video deletes its media row
+  (`media_nodes_delete_owned()` trigger). Up to 10 per post; see "Photos and
+  storage" below.
 - **Extending later:** videos add a `MediaKind`.
 
 ## App structure
