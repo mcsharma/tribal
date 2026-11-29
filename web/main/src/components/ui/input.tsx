@@ -29,7 +29,7 @@ function Input({
       {leadingIcon && (
         <span
           data-slot="input-leading-icon"
-          className="text-muted-foreground absolute top-1/2 left-3 shrink-0 -translate-y-1/2 [&_svg]:shrink-0 [&_svg:not([class*='pointer-events-'])]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+          className="text-on-surface-variant absolute top-1/2 left-3.5 shrink-0 -translate-y-1/2 [&_svg]:shrink-0 [&_svg:not([class*='pointer-events-'])]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
         >
           {leadingIcon}
         </span>
@@ -38,9 +38,11 @@ function Input({
         type={type}
         data-slot="input"
         className={cn(
-          'placeholder:text-muted-foreground selection:bg-primary group-hover:border-ring/70 selection:text-primary-foreground border-input bg-[#f9fafb] file:text-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/50 aria-invalid:border-destructive flex h-9 w-full min-w-0 rounded-md border px-3 py-1 text-base shadow-xs transition-[color,box-shadow,border-color] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-[3px] md:text-sm',
-          leadingIcon && 'pl-10',
-          trailingIcon && 'pr-10',
+          // Stitch inputs: filled, borderless, 8px corners; focus lifts the
+          // fill and adds a soft terracotta ring.
+          'bg-input text-foreground placeholder:text-on-surface-variant/60 selection:bg-primary selection:text-primary-foreground file:text-foreground focus-visible:bg-surface-container-lowest focus-visible:ring-ring/25 aria-invalid:ring-destructive/40 flex h-11 w-full min-w-0 rounded-lg px-4 text-body-md shadow-inner shadow-on-surface/[0.03] transition-[background-color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-label-md focus-visible:ring-[3px] aria-invalid:ring-[3px]',
+          leadingIcon && 'pl-11',
+          trailingIcon && 'pr-11',
           className,
         )}
         disabled={disabled}
@@ -49,7 +51,7 @@ function Input({
       {trailingIcon && (
         <span
           data-slot="input-trailing-icon"
-          className="text-muted-foreground absolute top-1/2 right-3 shrink-0 -translate-y-1/2 [&_svg]:shrink-0 [&_svg:not([class*='pointer-events-'])]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
+          className="text-on-surface-variant absolute top-1/2 right-3.5 shrink-0 -translate-y-1/2 [&_svg]:shrink-0 [&_svg:not([class*='pointer-events-'])]:pointer-events-none [&_svg:not([class*='size-'])]:size-4"
         >
           {trailingIcon}
         </span>

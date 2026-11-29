@@ -4,30 +4,39 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
 
+// Stitch "Fireside Hearth" buttons: 8px corners, label typography, a slight
+// press-down on click.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-sans text-label-md transition-all duration-200 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/30 active:scale-[0.98] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
+        /** Terracotta call to action. */
         default:
-          'bg-primary text-primary-foreground hover:bg-primary/80 shadow-xs',
+          'bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover',
+        /** Sand-tinted, for secondary actions ("Continue with Google"). */
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-xs',
-        ghost:
-          'text-foreground hover:bg-accent dark:hover:bg-accent/50 hover:text-accent-foreground',
+          'bg-secondary text-secondary-foreground hover:bg-surface-container-highest',
+        /** Raised on the page surface ("Invite friend"). */
+        surface:
+          'bg-surface text-on-surface shadow-sm hover:bg-surface-container',
+        /** Soft terracotta pill state ("Loved"). */
+        tonal: 'bg-tonal text-tonal-foreground hover:bg-tonal/80',
+        /** Quiet: transparent until hovered. */
+        ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
         outline:
-          'border bg-transparent text-foreground hover:bg-accent dark:hover:bg-accent/50 hover:text-accent-foreground shadow-xs',
-        link: 'text-foreground hover:underline',
+          'border border-outline-variant bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground',
+        link: 'text-brand hover:underline active:scale-100',
         destructive:
-          'bg-destructive hover:bg-destructive/80 dark:bg-destructive/80 text-destructive-foreground dark:hover:bg-destructive/60 dark:focus-visible:ring-destructive/40 focus-visible:ring-destructive/50 shadow-xs',
+          'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/85 focus-visible:ring-destructive/30',
       },
       size: {
-        sm: 'h-8 px-3 gap-1',
-        md: 'h-9 px-4',
-        lg: 'h-10 px-5',
-        'icon-sm': "size-8 [&_svg:not([class*='size-'])]:size-3",
-        'icon-md': 'size-9',
-        'icon-lg': "size-10 [&_svg:not([class*='size-'])]:size-5",
+        sm: 'h-8 px-3 gap-1.5',
+        md: 'h-10 px-5',
+        lg: 'h-12 px-6 text-label-lg',
+        'icon-sm': "size-8 [&_svg:not([class*='size-'])]:size-4",
+        'icon-md': "size-10 [&_svg:not([class*='size-'])]:size-5",
+        'icon-lg': "size-12 [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {
