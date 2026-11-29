@@ -5,7 +5,6 @@ import { refresh } from 'next/cache'
 import { z } from 'zod'
 import {
   addCircleMember,
-  countCirclesForUser,
   createCircle,
   findUserByUsernameOrEmail,
   isCircleMember,
@@ -35,11 +34,6 @@ export async function createCircleAction(
 
   const name = CircleName.safeParse(formData.get('name'))
   if (!name.success) return { ok: false, error: name.error.issues[0]!.message }
-
-  // Product rule: one circle per person for now.
-  if ((await countCirclesForUser(viewer.id)) > 0) {
-    return { ok: false, error: 'You’re already in a circle.' }
-  }
 
   const circle = await createCircle({ name: name.data, creatorId: viewer.id })
   redirect(`/c/${circle.id}`)
@@ -80,10 +74,6 @@ export async function addMemberAction(
   }
   if (await isCircleMember({ circleId, userId: user.id })) {
     return { ok: false, error: `${user.name} is already in this circle.` }
-  }
-  // Product rule: one circle per person for now.
-  if ((await countCirclesForUser(user.id)) > 0) {
-    return { ok: false, error: `${user.name} is already in another circle.` }
   }
 
   await addCircleMember({ circleId, userId: user.id, addedById: viewer.id })

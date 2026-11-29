@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createPhoto } from '@socialhub/db'
 import { getViewer } from '@/lib/dal/session'
-import { getViewerCircle } from '@/lib/dal/circles'
+import { getViewerCircles } from '@/lib/dal/circles'
 import { toPhotoDTO } from '@/lib/dal/posts'
 import type { PhotoDTO } from '@/lib/dal/dto'
 import {
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   if (!viewer) {
     return NextResponse.json({ error: 'Sign in required' }, { status: 401 })
   }
-  if (!(await getViewerCircle())) {
+  if ((await getViewerCircles()).length === 0) {
     return NextResponse.json(
       { error: 'Join a circle to share photos.' },
       { status: 403 },

@@ -1,14 +1,14 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { ChevronRight } from 'lucide-react'
 import { getViewer } from '@/lib/dal/session'
-import { getViewerCircle } from '@/lib/dal/circles'
+import { getViewerCircleList } from '@/lib/dal/circles'
 import { CreateCircleForm } from '@/components/circle/CreateCircleForm'
 import { Button } from '@/components/ui/button'
 
 /**
- * Home: sends members to their circle. Everyone else sees how to get one —
- * sign in, then create a circle or be added to a friend's.
+ * Home: your circles, and a form to start a new one. Signed-out visitors see
+ * what socialhub is and how to sign in.
  */
 export default function HomePage() {
   return (
@@ -37,26 +37,54 @@ async function Home() {
     )
   }
 
-  const circle = await getViewerCircle()
-  if (circle) redirect(`/c/${circle.id.toString()}`)
-
+  const circles = await getViewerCircleList()
   return (
-    <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6 shadow-xs">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Start a circle</h1>
-        <p className="text-muted-foreground">
-          A circle is a private group. Only its members can see what’s posted in
-          it.
+    <div className="flex flex-col gap-4">
+      {circles.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h1 className="text-2xl font-bold">Your circles</h1>
+          <ul className="flex flex-col gap-2">
+            {circles.map((circle) => (
+              <li key={circle.id}>
+                <Link
+                  href={`/c/${circle.id}`}
+                  className="flex items-center justify-between rounded-lg border border-border bg-card p-4 shadow-xs hover:bg-accent"
+                >
+                  <span>
+                    <span className="block font-semibold">{circle.name}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {circle.memberCount === 1
+                        ? '1 member'
+                        : `${circle.memberCount} members`}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-5 text-muted-foreground" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6 shadow-xs">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-xl font-bold">
+            {circles.length > 0 ? 'Start another circle' : 'Start a circle'}
+          </h2>
+          <p className="text-muted-foreground">
+            A circle is a private group. Only its members can see what’s posted
+            in it.
+          </p>
+        </div>
+        <CreateCircleForm />
+        <p className="border-t border-border pt-4 text-sm text-muted-foreground">
+          Friends can also add you to theirs. Your username is{' '}
+          <span className="font-semibold text-foreground">
+            @{viewer.username}
+          </span>
+          .
         </p>
-      </div>
-      <CreateCircleForm />
-      <p className="border-t border-border pt-4 text-sm text-muted-foreground">
-        Or ask a friend to add you to theirs. Your username is{' '}
-        <span className="font-semibold text-foreground">
-          @{viewer.username}
-        </span>
-        .
-      </p>
-    </section>
+      </section>
+    </div>
   )
 }

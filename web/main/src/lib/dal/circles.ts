@@ -22,14 +22,14 @@ export const getViewerCircles = cache(async (): Promise<CircleSummary[]> => {
   return listCirclesForUser(viewer.id)
 })
 
-/**
- * The viewer's circle. Product rule for now: a user is in at most one circle
- * (the schema allows many, so only code that calls this assumes one).
- */
-export const getViewerCircle = cache(
-  async (): Promise<CircleSummary | null> =>
-    (await getViewerCircles())[0] ?? null,
-)
+/** The viewer's circles, for display (e.g. the home page). */
+export async function getViewerCircleList(): Promise<CircleDTO[]> {
+  return (await getViewerCircles()).map((c) => ({
+    id: c.id.toString(),
+    name: c.name,
+    memberCount: c._count.members,
+  }))
+}
 
 export async function isViewerInCircle(circleId: bigint): Promise<boolean> {
   return (await getViewerCircles()).some((c) => c.id === circleId)

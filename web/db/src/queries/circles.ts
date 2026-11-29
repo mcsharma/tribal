@@ -9,22 +9,18 @@ const userSummarySelect = {
   image: true,
 } as const
 
-/** Circles the user belongs to, oldest first. */
+/** Circles the user belongs to, oldest first, with member counts. */
 export async function listCirclesForUser(userId: string) {
   return prisma.circleNode.findMany({
     where: { members: { some: { userId } } },
     orderBy: { id: 'asc' },
-    select: { id: true, name: true },
+    select: { id: true, name: true, _count: { select: { members: true } } },
   })
 }
 
 export type CircleSummary = Awaited<
   ReturnType<typeof listCirclesForUser>
 >[number]
-
-export async function countCirclesForUser(userId: string) {
-  return prisma.circleMemberEdge.count({ where: { userId } })
-}
 
 export async function getCircle(circleId: bigint) {
   return prisma.circleNode.findUnique({

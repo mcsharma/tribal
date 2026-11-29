@@ -4,8 +4,9 @@
 //
 // Demo users (password for all: password123):
 //   alice, bob, carol @example.com — circle "Friends"
-//   dave, erin @example.com        — circle "Book club"
-// Two circles so circle privacy can be checked: neither sees the other.
+//   dave, erin @example.com        — circle "Book club" (plus alice)
+// Alice is in both circles; Bob and Carol can't see Book club, and Dave and
+// Erin can't see Friends — so circle privacy can be checked.
 import { hashPassword } from 'better-auth/crypto'
 import { prisma } from '../src/client'
 import { createComment } from '../src/queries/comments'
@@ -169,6 +170,19 @@ async function main() {
     totals.users += users.length
     totals.posts += c.postCount
   }
+
+  // Dave adds Alice to Book club, so she's in two circles.
+  const [alice, dave] = await Promise.all(
+    ['alice@example.com', 'dave@example.com'].map((email) =>
+      prisma.userNode.findUniqueOrThrow({ where: { email } }),
+    ),
+  )
+  const bookClub = await prisma.circleNode.findFirstOrThrow({
+    where: { name: 'Book club', members: { some: { userId: dave!.id } } },
+  })
+  await prisma.circleMemberEdge.create({
+    data: { circleId: bookClub.id, userId: alice!.id, addedById: dave!.id },
+  })
 
   console.log(
     `Seeded ${CIRCLES.length} circles, ${totals.users} users, ${totals.posts} posts, ` +

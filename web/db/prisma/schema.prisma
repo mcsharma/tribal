@@ -106,11 +106,7 @@ model VerificationNode {
 // A circle is a private group; its feed is every member's posts, newest
 // first. Circles are secret: only members can see them or their posts.
 // Every member has the same permissions (no owner/admin), and any member can
-// add someone.
-//
-// Product rule (enforced in the app, NOT here): a user is in at most one
-// circle for now. The schema already allows many, so lifting the rule needs
-// no migration.
+// add someone. A user can be in any number of circles.
 
 model CircleNode {
   id          BigInt    @id @default(dbgenerated("next_id()"))
