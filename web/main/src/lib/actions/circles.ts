@@ -9,7 +9,7 @@ import {
   findUserByUsernameOrEmail,
   isCircleMember,
   parseSnowflake,
-} from '@socialhub/db'
+} from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { isViewerInCircle } from '@/lib/dal/circles'
 

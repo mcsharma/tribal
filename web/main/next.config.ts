@@ -26,9 +26,9 @@ const nextConfig: NextConfig = {
   // Type-checks every <Link href> / router.push against the real route tree.
   typedRoutes: true,
 
-  // @socialhub/db ships raw TypeScript (no build step) — let Next compile it
+  // @tribal/db ships raw TypeScript (no build step) — let Next compile it
   // like app code, so edits there hot-reload just like edits here.
-  transpilePackages: ['@socialhub/db'],
+  transpilePackages: ['@tribal/db'],
 
   // Watch/resolve the whole workspace, not just web/main, so changes in
   // sibling packages are picked up.

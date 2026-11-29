@@ -5,7 +5,7 @@ import {
   listCircleMembers,
   listCirclesForUser,
   type CircleSummary,
-} from '@socialhub/db'
+} from '@tribal/db'
 import { getViewer } from './session'
 import type { CircleDTO, CircleMemberDTO } from './dto'
 

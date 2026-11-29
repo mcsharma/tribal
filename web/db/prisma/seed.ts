@@ -110,7 +110,7 @@ async function main() {
 
     // Insert sequentially, oldest first: Snowflake IDs encode insert time,
     // so the feed's ORDER BY id DESC shows the last body first. Posts and
-    // comments are created through @socialhub/db's helpers so each gets its
+    // comments are created through @tribal/db's helpers so each gets its
     // feedback target. Counts are filled in by database triggers.
     for (let i = 0; i < c.postCount; i++) {
       const author = users[i % users.length]!

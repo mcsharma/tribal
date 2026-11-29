@@ -1,7 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { parseSnowflake, removeReaction, setReaction } from '@socialhub/db'
+import { parseSnowflake, removeReaction, setReaction } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { getAccessibleTarget, getReactionState } from '@/lib/dal/feedback'
 import type { ReactionStateDTO } from '@/lib/dal/dto'

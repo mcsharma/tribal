@@ -8,7 +8,7 @@ import {
   type CommentRow,
   type FeedbackTargetWithOwner,
   type ReactionSummary,
-} from '@socialhub/db'
+} from '@tribal/db'
 import { isViewerInCircle } from './circles'
 import { getViewer } from './session'
 import type { CommentDTO, ReactionStateDTO } from './dto'

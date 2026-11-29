@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createPhoto } from '@socialhub/db'
+import { createPhoto } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { getViewerCircles } from '@/lib/dal/circles'
 import { toPhotoDTO } from '@/lib/dal/posts'

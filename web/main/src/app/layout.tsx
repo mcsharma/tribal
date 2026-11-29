@@ -18,7 +18,7 @@ const jetbrains = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: { default: 'socialhub', template: '%s · socialhub' },
+  title: { default: 'Tribal', template: '%s · Tribal' },
   description: 'Connect with friends.',
 }
 

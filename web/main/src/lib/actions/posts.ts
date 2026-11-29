@@ -1,7 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { createPost, parseSnowflake } from '@socialhub/db'
+import { createPost, parseSnowflake } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { isViewerInCircle } from '@/lib/dal/circles'
 import { MAX_PHOTOS_PER_POST } from '@/lib/photos'

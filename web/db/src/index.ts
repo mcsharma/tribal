@@ -1,4 +1,4 @@
-// Public surface of @socialhub/db. Consumers import from '@socialhub/db'
+// Public surface of @tribal/db. Consumers import from '@tribal/db'
 // only — never from './__generated__' or individual files — so this package
 // can reorganize internally without breaking them.
 

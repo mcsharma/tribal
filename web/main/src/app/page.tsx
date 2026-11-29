@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 
 /**
  * Home: your circles, and a form to start a new one. Signed-out visitors see
- * what socialhub is and how to sign in.
+ * what Tribal is and how to sign in.
  */
 export default function HomePage() {
   return (
@@ -27,7 +27,7 @@ async function Home() {
       <section className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-6 shadow-xs">
         <h1 className="text-2xl font-bold">Your close friends, in one place</h1>
         <p className="text-muted-foreground">
-          socialhub is for small circles of people you actually know. No public
+          Tribal is for small circles of people you actually know. No public
           posts, no strangers.
         </p>
         <Button render={<Link href="/login" />} nativeButton={false} size="md">

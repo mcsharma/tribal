@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import { parseSnowflake } from '@socialhub/db'
+import { parseSnowflake } from '@tribal/db'
 import { getCircleForViewer } from '@/lib/dal/circles'
 import { CircleTabs } from '@/components/circle/CircleTabs'
 

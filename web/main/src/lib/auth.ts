@@ -2,7 +2,7 @@ import 'server-only'
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { nextCookies } from 'better-auth/next-js'
-import { generateUniqueUsername, prisma } from '@socialhub/db'
+import { generateUniqueUsername, prisma } from '@tribal/db'
 
 // Reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the environment
 // (web/.env). Mounted at /api/auth/* by app/api/auth/[...all]/route.ts.

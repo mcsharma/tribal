@@ -1,5 +1,5 @@
 // Reaction types as plain constants, safe to import from Client Components
-// (importing the Prisma enum from @socialhub/db would pull the database
+// (importing the Prisma enum from @tribal/db would pull the database
 // client into the browser bundle). Must match `enum ReactionType` in
 // web/db/prisma/schema.prisma — the server validates against this list.
 

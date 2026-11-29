@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { parseSnowflake } from '@socialhub/db'
+import { parseSnowflake } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { getCircleFeedPage } from '@/lib/dal/posts'
 import type { PostPageDTO } from '@/lib/dal/dto'

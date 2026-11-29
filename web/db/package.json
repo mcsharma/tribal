@@ -1,5 +1,5 @@
 {
-  "name": "@socialhub/db",
+  "name": "@tribal/db",
   "private": true,
   "version": "1.0.0",
   "type": "module",

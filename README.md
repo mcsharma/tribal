@@ -1,4 +1,4 @@
-# socialhub
+# Tribal
 
 A new social media for close friends, without the clutter of public content.
 
@@ -8,7 +8,7 @@ workspace); non-web backends (e.g. a C++ offline feed generator) go in
 
 | Path        | What it is                                                                   |
 | ----------- | ---------------------------------------------------------------------------- |
-| `web/main`  | `@socialhub/main` — the Next.js 16 app (App Router): pages, API routes, auth |
-| `web/db`    | `@socialhub/db` — Prisma schema, migrations, seed, client, pure query functions |
+| `web/main`  | `@tribal/main` — the Next.js 16 app (App Router): pages, API routes, auth |
+| `web/db`    | `@tribal/db` — Prisma schema, migrations, seed, client, pure query functions |
 | `services/` | Standalone non-TS services. Empty for now.                                  |
 | `docker-compose.yml` | Local Postgres on port **5433**                                    |

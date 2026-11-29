@@ -10,7 +10,7 @@ export function NavBarFrame({ children }: { children: React.ReactNode }) {
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-14 max-w-[680px] items-center justify-between gap-4 px-4">
         <Link href="/" className="text-lg font-bold text-primary">
-          socialhub
+          Tribal
         </Link>
         <div className="flex items-center gap-2">{children}</div>
       </div>

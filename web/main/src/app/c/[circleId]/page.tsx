@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import { parseSnowflake } from '@socialhub/db'
+import { parseSnowflake } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { getCircleForViewer } from '@/lib/dal/circles'
 import { getCircleFeedPage } from '@/lib/dal/posts'

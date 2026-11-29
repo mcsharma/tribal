@@ -4,7 +4,7 @@ import {
   summarizeReactions,
   type PostRow,
   type ReactionSummary,
-} from '@socialhub/db'
+} from '@tribal/db'
 import { photoObjectKey } from '@/lib/photos'
 import { signedGetUrl } from '@/lib/storage'
 import { isViewerInCircle } from './circles'

@@ -51,7 +51,7 @@ data-access layer:
 ```
                          ┌──────────────── web/main ────────────────┐
  Server Components ──┐   │                                          │
- Server Actions ─────┼──►│ src/lib/dal/*  (session, permissions,    │──► @socialhub/db ──► Postgres
+ Server Actions ─────┼──►│ src/lib/dal/*  (session, permissions,    │──► @tribal/db ──► Postgres
  Route Handlers ─────┘   │   React cache(), 'use cache', → DTOs)    │    (pure queries)
    (/api/*, for SWR)     └──────────────────────────────────────────┘
 ```
@@ -67,7 +67,7 @@ data-access layer:
 - **`web/db` ships raw TypeScript** (`exports: ./src/index.ts`) compiled by
   Next via `transpilePackages`, so edits there hot-reload like app code. No
   build step, nothing published (`workspace:*` always resolves locally).
-- **Import from `@socialhub/db` only**, never from its internal files.
+- **Import from `@tribal/db` only**, never from its internal files.
 
 ### Rendering — Cache Components
 
@@ -244,7 +244,7 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 2. `pnpm run db:migrate --name <what_changed>` (from `web/`) — creates
    `prisma/migrations/<timestamp>_<name>/` and applies it.
    For SQL Prisma can't express (functions, triggers), use
-   `pnpm --filter @socialhub/db migrate:create --name <x>`, edit the
+   `pnpm --filter @tribal/db migrate:create --name <x>`, edit the
    generated SQL, then `pnpm run db:migrate`.
 3. Add/adjust query functions in `web/db/src/queries/` and export them from
    `web/db/src/index.ts`; wrap them in `web/main/src/lib/dal/`.

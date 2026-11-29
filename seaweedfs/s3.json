@@ -1,11 +1,11 @@
 {
   "identities": [
     {
-      "name": "socialhub-dev",
+      "name": "tribal-dev",
       "credentials": [
         {
-          "accessKey": "socialhub",
-          "secretKey": "socialhub-dev-secret"
+          "accessKey": "tribal",
+          "secretKey": "tribal-dev-secret"
         }
       ],
       "actions": ["Admin", "Read", "Write", "List", "Tagging"]

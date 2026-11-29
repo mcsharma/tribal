@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { parseSnowflake } from '@socialhub/db'
+import { parseSnowflake } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { getComments } from '@/lib/dal/feedback'
 import type { CommentDTO } from '@/lib/dal/dto'

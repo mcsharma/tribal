@@ -1,4 +1,4 @@
-import { prisma } from '@socialhub/db'
+import { prisma } from '@tribal/db'
 import { ensureBucketExists } from '@/lib/storage'
 
 /**

@@ -1,7 +1,7 @@
 'use server'
 
 import { z } from 'zod'
-import { createComment, getTargetCounts, parseSnowflake } from '@socialhub/db'
+import { createComment, getTargetCounts, parseSnowflake } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import {
   canCommentOn,
