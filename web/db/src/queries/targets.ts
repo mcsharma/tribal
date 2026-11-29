@@ -8,8 +8,7 @@ import type { CommentNode, PostNode } from '../__generated__/prisma/client'
  * case here and in findFeedbackTarget.
  */
 export type FeedbackTargetOwner =
-  | { type: 'POST'; post: PostNode }
-  | { type: 'COMMENT'; comment: CommentNode }
+  { type: 'POST'; post: PostNode } | { type: 'COMMENT'; comment: CommentNode }
 
 /** A feedback target with its counts and a typed owner, or null. */
 export async function findFeedbackTarget(id: bigint) {

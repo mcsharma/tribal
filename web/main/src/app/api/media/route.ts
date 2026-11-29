@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { createPhotoMedia } from '@socialhub/db'
+import { createPhoto } from '@socialhub/db'
 import { getViewer } from '@/lib/dal/session'
 import { getViewerCircle } from '@/lib/dal/circles'
 import { toPhotoDTO } from '@/lib/dal/posts'
@@ -66,6 +66,6 @@ export async function POST(request: Request) {
     throw error
   }
 
-  const media = await createPhotoMedia({ uploaderId: viewer.id, ...stored })
-  return NextResponse.json<PhotoDTO>(await toPhotoDTO(media), { status: 201 })
+  const photo = await createPhoto({ uploaderId: viewer.id, ...stored })
+  return NextResponse.json<PhotoDTO>(await toPhotoDTO(photo), { status: 201 })
 }

@@ -43,22 +43,23 @@ export async function getCircleFeedPage(
   }
 }
 
-export async function toPhotoDTO(media: {
-  id: bigint
+export async function toPhotoDTO(photo: {
+  /** The photo's media ID — what a post attaches. */
+  mediaId: bigint
   storageKey: string
   width: number
   height: number
 }): Promise<PhotoDTO> {
   const [url, fullUrl] = await Promise.all([
-    signedGetUrl(photoObjectKey(media.storageKey, 'feed')),
-    signedGetUrl(photoObjectKey(media.storageKey, 'full')),
+    signedGetUrl(photoObjectKey(photo.storageKey, 'feed')),
+    signedGetUrl(photoObjectKey(photo.storageKey, 'full')),
   ])
   return {
-    id: media.id.toString(),
+    id: photo.mediaId.toString(),
     url,
     fullUrl,
-    width: media.width,
-    height: media.height,
+    width: photo.width,
+    height: photo.height,
   }
 }
 
@@ -72,7 +73,14 @@ async function toPostDTO(
     body: post.body,
     createdAt: post.createdAt.toISOString(),
     author: post.author,
-    photos: await Promise.all(post.media.map((m) => toPhotoDTO(m.media))),
+    // Photos only for now: video media is skipped until videos are supported.
+    photos: await Promise.all(
+      post.media.flatMap(({ media }) =>
+        media.ownerPhoto
+          ? [toPhotoDTO({ mediaId: media.id, ...media.ownerPhoto })]
+          : [],
+      ),
+    ),
     reactionCount: post.target.reactionCount,
     commentCount: post.target.commentCount,
     topReactions: reactions.topTypes,

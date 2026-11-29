@@ -26,6 +26,7 @@ export type CircleMemberDTO = {
 }
 
 export type PhotoDTO = {
+  /** The photo's media ID — what the composer sends to attach it to a post. */
   id: string
   /** Signed URL of the feed-sized image (≤1080px). */
   url: string

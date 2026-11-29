@@ -218,35 +218,86 @@ model PostNode {
 }
 
 // ─── Media ────────────────────────────────────────────────────────────────
-// Uploaded first, then attached to a post (via post_media_edges) when the post is
-// created. Photos are processed at upload (EXIF stripped, rotated, resized to
-// fixed WebP sizes) and stored in object storage under `storageKey`, a
-// random, unguessable prefix — circles are secret, so keys must not be
-// enumerable. Videos will be added as another MediaKind.
+// MediaNode is the shared row a post attaches (via post_media_edges), so a
+// post's photos and videos share one ordered list. Each kind keeps its own
+// fields in its own node — PhotoNode, VideoNode — linked by a unique
+// media_id. Same pattern as feedback targets:
+// - Adding a kind = its node table with a unique `media_id`, a `MediaKind`
+//   value, an `owner…` back-relation below, a case in findMedia()
+//   (web/db/src/queries/media.ts), and the `media_nodes_delete_owned()`
+//   trigger on the new table.
+// - In code, use findMedia() for a typed `owner` (PHOTO | VIDEO).
+// - Deleting a photo/video deletes its media row (trigger), which detaches it
+//   from its post.
+// Uploaded first, then attached to a post when the post is created.
 
 enum MediaKind {
   PHOTO
+  VIDEO
 
   @@map("media_kind")
 }
 
 model MediaNode {
   id         BigInt    @id @default(dbgenerated("next_id()"))
-  uploaderId String    @map("uploader_id")
   kind       MediaKind
-  storageKey String    @unique @map("storage_key")
-  mimeType   String    @map("mime_type")
-  // Dimensions of the largest stored size, for layout before the image loads.
-  width      Int
-  height     Int
-  sizeBytes  Int       @map("size_bytes")
+  uploaderId String    @map("uploader_id")
   createdAt  DateTime  @default(now()) @map("created_at")
   uploader   UserNode  @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  // The node this media row belongs to — exactly one is set, per kind.
+  ownerPhoto PhotoNode? @relation("MediaOwner")
+  ownerVideo VideoNode? @relation("MediaOwner")
 
   post PostMediaEdge?
 
   @@index([uploaderId])
   @@map("media_nodes")
+}
+
+// Processed at upload (EXIF stripped, rotated, resized to fixed WebP sizes)
+// and stored in object storage.
+model PhotoNode {
+  id         BigInt    @id @default(dbgenerated("next_id()"))
+  mediaId    BigInt    @unique @map("media_id")
+  // Random, unguessable prefix in object storage — circles are secret, so
+  // keys must not be enumerable.
+  storageKey String    @unique @map("storage_key")
+  mimeType   String    @map("mime_type")
+  // Dimensions and size of the largest stored size (2048px), for layout
+  // before the image loads.
+  width      Int
+  height     Int
+  sizeBytes  Int       @map("size_bytes")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  media      MediaNode @relation("MediaOwner", fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@map("photo_nodes")
+}
+
+enum VideoStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+
+  @@map("video_status")
+}
+
+// Not used yet: the shape video upload will build on (see the video
+// pipeline research — a managed provider behind this table).
+model VideoNode {
+  id         BigInt      @id @default(dbgenerated("next_id()"))
+  mediaId    BigInt      @unique @map("media_id")
+  status     VideoStatus @default(UPLOADING)
+  durationMs Int?        @map("duration_ms")
+  width      Int?
+  height     Int?
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+  media      MediaNode   @relation("MediaOwner", fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@map("video_nodes")
 }
 
 model PostMediaEdge {

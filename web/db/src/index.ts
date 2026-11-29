@@ -9,10 +9,12 @@ export type {
   CommentNode,
   FeedbackTargetNode,
   MediaNode,
+  PhotoNode,
   PostMediaEdge,
   PostNode,
   ReactionEdge,
   UserNode,
+  VideoNode,
 } from './__generated__/prisma/client'
 export {
   FeedbackTargetType,

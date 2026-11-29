@@ -11,7 +11,12 @@ const postInclude = {
     orderBy: { position: 'asc' },
     select: {
       media: {
-        select: { id: true, storageKey: true, width: true, height: true },
+        select: {
+          id: true,
+          ownerPhoto: {
+            select: { storageKey: true, width: true, height: true },
+          },
+        },
       },
     },
   },
