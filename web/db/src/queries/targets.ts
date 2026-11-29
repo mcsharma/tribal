@@ -1,5 +1,5 @@
 import { prisma } from '../client'
-import type { Comment, Post } from '../__generated__/prisma/client'
+import type { CommentNode, PostNode } from '../__generated__/prisma/client'
 
 /**
  * What a feedback target belongs to. Prisma has no polymorphic relations,
@@ -8,11 +8,12 @@ import type { Comment, Post } from '../__generated__/prisma/client'
  * case here and in findFeedbackTarget.
  */
 export type FeedbackTargetOwner =
-  { type: 'POST'; post: Post } | { type: 'COMMENT'; comment: Comment }
+  | { type: 'POST'; post: PostNode }
+  | { type: 'COMMENT'; comment: CommentNode }
 
 /** A feedback target with its counts and a typed owner, or null. */
 export async function findFeedbackTarget(id: bigint) {
-  const row = await prisma.feedbackTarget.findUnique({
+  const row = await prisma.feedbackTargetNode.findUnique({
     where: { id },
     include: { ownerPost: true, ownerComment: true },
   })
@@ -35,7 +36,7 @@ export type FeedbackTargetWithOwner = NonNullable<
 >
 
 export async function getTargetCounts(id: bigint) {
-  return prisma.feedbackTarget.findUnique({
+  return prisma.feedbackTargetNode.findUnique({
     where: { id },
     select: { reactionCount: true, commentCount: true },
   })
@@ -43,7 +44,7 @@ export async function getTargetCounts(id: bigint) {
 
 /** Just a target's type, e.g. to check how deep a reply would be. */
 export async function findTargetType(id: bigint) {
-  const row = await prisma.feedbackTarget.findUnique({
+  const row = await prisma.feedbackTargetNode.findUnique({
     where: { id },
     select: { targetType: true },
   })

@@ -22,7 +22,7 @@ export async function listComments({
   parentTargetId: bigint
   limit: number
 }) {
-  return prisma.comment.findMany({
+  return prisma.commentNode.findMany({
     where: { parentTargetId },
     orderBy: { id: 'asc' },
     take: limit,
@@ -45,7 +45,7 @@ export async function createComment({
   authorId: string
   body: string
 }) {
-  return prisma.comment.create({
+  return prisma.commentNode.create({
     // Relations via connect/create: Prisma doesn't allow raw foreign-key IDs
     // alongside a nested create.
     data: {

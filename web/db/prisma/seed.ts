@@ -67,10 +67,10 @@ async function main() {
   // Deleting a circle cascades to its members, posts and feedback targets
   // (and so every reaction and comment in it); deleting a user cascades to
   // sessions, accounts and everything they authored.
-  await prisma.circle.deleteMany({
+  await prisma.circleNode.deleteMany({
     where: { members: { some: { user: { email: { in: emails } } } } },
   })
-  await prisma.user.deleteMany({ where: { email: { in: emails } } })
+  await prisma.userNode.deleteMany({ where: { email: { in: emails } } })
 
   const password = await hashPassword(DEMO_PASSWORD)
   const totals = { users: 0, posts: 0, reactions: 0, comments: 0, replies: 0 }
@@ -78,12 +78,12 @@ async function main() {
   for (const c of CIRCLES) {
     const users = []
     for (const m of c.members) {
-      const user = await prisma.user.create({
+      const user = await prisma.userNode.create({
         data: { ...m, emailVerified: true },
       })
       // Better Auth stores email/password credentials as an Account row with
       // providerId "credential" whose accountId is the user's own ID.
-      await prisma.account.create({
+      await prisma.accountNode.create({
         data: {
           userId: user.id,
           accountId: user.id,
@@ -94,7 +94,7 @@ async function main() {
       users.push(user)
     }
     const [creator, ...rest] = users
-    const circle = await prisma.circle.create({
+    const circle = await prisma.circleNode.create({
       data: {
         name: c.name,
         createdById: creator!.id,
@@ -129,7 +129,7 @@ async function main() {
           type: REACTIONS[(i + j) % REACTIONS.length]!,
         }))
       if (reactions.length) {
-        await prisma.reaction.createMany({ data: reactions })
+        await prisma.reactionEdge.createMany({ data: reactions })
       }
       totals.reactions += reactions.length
 
@@ -147,7 +147,7 @@ async function main() {
           // On every other commented post: the post's author reacts to the
           // first comment and replies to it.
           if (j === 0 && i % 2 === 0) {
-            await prisma.reaction.create({
+            await prisma.reactionEdge.create({
               data: {
                 targetId: comment.targetId,
                 userId: author.id,

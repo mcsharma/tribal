@@ -15,7 +15,7 @@ export async function createPhotoMedia({
   height: number
   sizeBytes: number
 }) {
-  return prisma.media.create({
+  return prisma.mediaNode.create({
     data: {
       uploaderId,
       kind: 'PHOTO',

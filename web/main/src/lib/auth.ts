@@ -35,12 +35,19 @@ export const auth = betterAuth({
       }
     : {},
 
+  // Our Node naming convention (see schema.prisma). Values are Prisma client
+  // accessors — Better Auth calls prisma[modelName].
   user: {
+    modelName: 'userNode',
     additionalFields: {
       // Filled server-side by the hook below — clients can't set it.
       username: { type: 'string', required: false, input: false },
     },
   },
+
+  session: { modelName: 'sessionNode' },
+  account: { modelName: 'accountNode' },
+  verification: { modelName: 'verificationNode' },
 
   databaseHooks: {
     user: {

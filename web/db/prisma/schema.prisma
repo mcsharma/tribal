@@ -1,13 +1,16 @@
 // web/db/prisma/schema.prisma
 //
 // Conventions
-// - Model fields are camelCase; columns are snake_case via @map; tables are
-//   plural snake_case via @@map.
-// - Every primary key is a Snowflake ID minted by the Postgres function
+// - Nodes and edges: a table that generates its own ID is a node — model
+//   `XNode`, table `x_nodes`. A table that connects nodes (composite key, no
+//   ID of its own) is an edge — model `XEdge`, table `x_edges`. Enums are
+//   neither and keep plain names.
+// - Model fields are camelCase; columns are snake_case via @map.
+// - Every node ID is a Snowflake ID minted by the Postgres function
 //   `next_id()` (created in the first migration — see the "IDs" section of
 //   the root README for the bit layout and generator-ID ranges).
-//   - Domain tables store it as BIGINT (`BigInt` in Prisma / JS).
-//   - Better Auth's tables (users/sessions/accounts/verifications) store the
+//   - Domain nodes store it as BIGINT (`BigInt` in Prisma / JS).
+//   - Better Auth's nodes (user/session/account/verification) store the
 //     same value as TEXT, because Better Auth JSON-serializes these rows and
 //     JS BigInt isn't JSON-serializable. Same ID shape everywhere, only the
 //     column type differs. Better Auth is configured with
@@ -22,11 +25,12 @@ datasource db {
   provider = "postgresql"
 }
 
-// ─── Better Auth core tables ──────────────────────────────────────────────
+// ─── Better Auth ──────────────────────────────────────────────────────────
 // Field names must match what Better Auth expects (it talks to Prisma by
-// model/field name); column/table names are free to follow our conventions.
+// model/field name). Model names follow our convention and are mapped in
+// Better Auth's config (`modelName` in web/main/src/lib/auth.ts).
 
-model User {
+model UserNode {
   id            String   @id @default(dbgenerated("(next_id())::text"))
   name          String
   email         String   @unique
@@ -38,20 +42,20 @@ model User {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
 
-  sessions          Session[]
-  accounts          Account[]
-  circlesCreated    Circle[]       @relation("CircleCreator")
-  circleMemberships CircleMember[] @relation("CircleMember")
-  membersAdded      CircleMember[] @relation("CircleMemberAddedBy")
-  posts             Post[]
-  media             Media[]
-  reactions         Reaction[]
-  comments          Comment[]
+  sessions          SessionNode[]
+  accounts          AccountNode[]
+  circlesCreated    CircleNode[]       @relation("CircleCreator")
+  circleMemberships CircleMemberEdge[] @relation("CircleMember")
+  membersAdded      CircleMemberEdge[] @relation("CircleMemberAddedBy")
+  posts             PostNode[]
+  media             MediaNode[]
+  reactions         ReactionEdge[]
+  comments          CommentNode[]
 
-  @@map("users")
+  @@map("user_nodes")
 }
 
-model Session {
+model SessionNode {
   id        String   @id @default(dbgenerated("(next_id())::text"))
   expiresAt DateTime @map("expires_at")
   token     String   @unique
@@ -60,18 +64,18 @@ model Session {
   ipAddress String?  @map("ip_address")
   userAgent String?  @map("user_agent")
   userId    String   @map("user_id")
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      UserNode @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-  @@map("sessions")
+  @@map("session_nodes")
 }
 
-model Account {
+model AccountNode {
   id                    String    @id @default(dbgenerated("(next_id())::text"))
   accountId             String    @map("account_id")
   providerId            String    @map("provider_id")
   userId                String    @map("user_id")
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                  UserNode  @relation(fields: [userId], references: [id], onDelete: Cascade)
   accessToken           String?   @map("access_token")
   refreshToken          String?   @map("refresh_token")
   idToken               String?   @map("id_token")
@@ -83,10 +87,10 @@ model Account {
   updatedAt             DateTime  @updatedAt @map("updated_at")
 
   @@index([userId])
-  @@map("accounts")
+  @@map("account_nodes")
 }
 
-model Verification {
+model VerificationNode {
   id         String   @id @default(dbgenerated("(next_id())::text"))
   identifier String
   value      String
@@ -95,7 +99,7 @@ model Verification {
   updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
 
   @@index([identifier])
-  @@map("verifications")
+  @@map("verification_nodes")
 }
 
 // ─── Circles ──────────────────────────────────────────────────────────────
@@ -108,37 +112,37 @@ model Verification {
 // circle for now. The schema already allows many, so lifting the rule needs
 // no migration.
 
-model Circle {
-  id          BigInt   @id @default(dbgenerated("next_id()"))
+model CircleNode {
+  id          BigInt    @id @default(dbgenerated("next_id()"))
   name        String
   // Null if the creator's account is deleted; creators have no special
   // rights, so the circle lives on.
-  createdById String?  @map("created_by_id")
-  createdBy   User?    @relation("CircleCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  createdById String?   @map("created_by_id")
+  createdBy   UserNode? @relation("CircleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  members         CircleMember[]
-  posts           Post[]
-  feedbackTargets FeedbackTarget[]
+  members         CircleMemberEdge[]
+  posts           PostNode[]
+  feedbackTargets FeedbackTargetNode[]
 
-  @@map("circles")
+  @@map("circle_nodes")
 }
 
-model CircleMember {
-  circleId  BigInt   @map("circle_id")
-  userId    String   @map("user_id")
+model CircleMemberEdge {
+  circleId  BigInt     @map("circle_id")
+  userId    String     @map("user_id")
   // Who added this member. Null for the circle's creator, and if the adder's
   // account is deleted.
-  addedById String?  @map("added_by_id")
-  joinedAt  DateTime @default(now()) @map("joined_at")
-  circle    Circle   @relation(fields: [circleId], references: [id], onDelete: Cascade)
-  user      User     @relation("CircleMember", fields: [userId], references: [id], onDelete: Cascade)
-  addedBy   User?    @relation("CircleMemberAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+  addedById String?    @map("added_by_id")
+  joinedAt  DateTime   @default(now()) @map("joined_at")
+  circle    CircleNode @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user      UserNode   @relation("CircleMember", fields: [userId], references: [id], onDelete: Cascade)
+  addedBy   UserNode?  @relation("CircleMemberAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
 
   @@id([circleId, userId])
   @@index([userId]) // "which circles is this user in?"
-  @@map("circle_members")
+  @@map("circle_member_edges")
 }
 
 // ─── Feedback targets ─────────────────────────────────────────────────────
@@ -152,8 +156,8 @@ model CircleMember {
 //   value, and one `owner…` back-relation line below (Prisma-only, no column).
 // - `circle_id` makes permission checks one lookup for every type: you can see
 //   a target iff you're in its circle.
-// - Counts are maintained by Postgres triggers (see the feedback_targets
-//   migration) — never written by app code.
+// - Counts are maintained by Postgres triggers (see the feedback_targets and
+//   node_edge_naming migrations) — never written by app code.
 // - Deleting a post or comment deletes its target (trigger), which cascades
 //   to its reactions and the comments on it.
 // - In code, use findFeedbackTarget() (web/db), which returns a typed `owner`
@@ -166,7 +170,7 @@ enum FeedbackTargetType {
   @@map("feedback_target_type")
 }
 
-model FeedbackTarget {
+model FeedbackTargetNode {
   id            BigInt             @id @default(dbgenerated("next_id()"))
   targetType    FeedbackTargetType @map("target_type")
   circleId      BigInt             @map("circle_id")
@@ -174,47 +178,47 @@ model FeedbackTarget {
   // Direct comments only (for a post: top-level comments, not replies).
   commentCount  Int                @default(0) @map("comment_count")
   createdAt     DateTime           @default(now()) @map("created_at")
-  circle        Circle             @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  circle        CircleNode         @relation(fields: [circleId], references: [id], onDelete: Cascade)
 
   // The object this target belongs to — exactly one is set, per targetType.
-  ownerPost    Post?    @relation("TargetOwner")
-  ownerComment Comment? @relation("TargetOwner")
+  ownerPost    PostNode?    @relation("TargetOwner")
+  ownerComment CommentNode? @relation("TargetOwner")
 
   // Feedback left on it.
-  comments  Comment[]  @relation("CommentsOnTarget")
-  reactions Reaction[]
+  comments  CommentNode[]  @relation("CommentsOnTarget")
+  reactions ReactionEdge[]
 
-  @@map("feedback_targets")
+  @@map("feedback_target_nodes")
 }
 
 // ─── Posts ────────────────────────────────────────────────────────────────
 
-model Post {
+model PostNode {
   // Snowflake IDs are time-ordered, so `ORDER BY id DESC` is newest-first
   // and `WHERE id < :cursor` is keyset pagination — no created_at index
   // needed for the feed.
-  id        BigInt         @id @default(dbgenerated("next_id()"))
-  circleId  BigInt         @map("circle_id")
-  authorId  String         @map("author_id")
+  id        BigInt             @id @default(dbgenerated("next_id()"))
+  circleId  BigInt             @map("circle_id")
+  authorId  String             @map("author_id")
   // This post's feedback target (its reactions and comments).
-  targetId  BigInt         @unique @map("target_id")
+  targetId  BigInt             @unique @map("target_id")
   // Null for photo-only posts. The app requires a body or at least one photo.
   body      String?
-  createdAt DateTime       @default(now()) @map("created_at")
-  updatedAt DateTime       @updatedAt @map("updated_at")
-  circle    Circle         @relation(fields: [circleId], references: [id], onDelete: Cascade)
-  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  target    FeedbackTarget @relation("TargetOwner", fields: [targetId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  circle    CircleNode         @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  author    UserNode           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  target    FeedbackTargetNode @relation("TargetOwner", fields: [targetId], references: [id], onDelete: Cascade)
 
-  media PostMedia[]
+  media PostMediaEdge[]
 
   @@index([circleId, id(sort: Desc)]) // circle feed
   @@index([authorId, id(sort: Desc)]) // profile
-  @@map("posts")
+  @@map("post_nodes")
 }
 
 // ─── Media ────────────────────────────────────────────────────────────────
-// Uploaded first, then attached to a post (via post_media) when the post is
+// Uploaded first, then attached to a post (via post_media_edges) when the post is
 // created. Photos are processed at upload (EXIF stripped, rotated, resized to
 // fixed WebP sizes) and stored in object storage under `storageKey`, a
 // random, unguessable prefix — circles are secret, so keys must not be
@@ -226,7 +230,7 @@ enum MediaKind {
   @@map("media_kind")
 }
 
-model Media {
+model MediaNode {
   id         BigInt    @id @default(dbgenerated("next_id()"))
   uploaderId String    @map("uploader_id")
   kind       MediaKind
@@ -237,24 +241,24 @@ model Media {
   height     Int
   sizeBytes  Int       @map("size_bytes")
   createdAt  DateTime  @default(now()) @map("created_at")
-  uploader   User      @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  uploader   UserNode  @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
 
-  post PostMedia?
+  post PostMediaEdge?
 
   @@index([uploaderId])
-  @@map("media")
+  @@map("media_nodes")
 }
 
-model PostMedia {
-  postId   BigInt @map("post_id")
-  mediaId  BigInt @unique @map("media_id") // a media item belongs to one post
+model PostMediaEdge {
+  postId   BigInt    @map("post_id")
+  mediaId  BigInt    @unique @map("media_id") // a media item belongs to one post
   position Int // 0-based order within the post; the app allows up to 10
-  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
-  media    Media  @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  post     PostNode  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media    MediaNode @relation(fields: [mediaId], references: [id], onDelete: Cascade)
 
   @@id([postId, mediaId])
   @@unique([postId, position])
-  @@map("post_media")
+  @@map("post_media_edges")
 }
 
 // ─── Reactions ────────────────────────────────────────────────────────────
@@ -269,19 +273,19 @@ enum ReactionType {
   @@map("reaction_type")
 }
 
-model Reaction {
-  targetId  BigInt         @map("target_id")
-  userId    String         @map("user_id")
+model ReactionEdge {
+  targetId  BigInt             @map("target_id")
+  userId    String             @map("user_id")
   type      ReactionType
-  createdAt DateTime       @default(now()) @map("created_at")
-  updatedAt DateTime       @updatedAt @map("updated_at")
-  target    FeedbackTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  target    FeedbackTargetNode @relation(fields: [targetId], references: [id], onDelete: Cascade)
+  user      UserNode           @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // One reaction per person per target; changing it updates `type`.
   @@id([targetId, userId])
   @@index([userId])
-  @@map("reactions")
+  @@map("reaction_edges")
 }
 
 // ─── Comments ─────────────────────────────────────────────────────────────
@@ -290,21 +294,21 @@ model Reaction {
 // replied to. The app allows two levels: comments on posts, and replies to
 // those comments.
 
-model Comment {
-  id             BigInt         @id @default(dbgenerated("next_id()"))
+model CommentNode {
+  id             BigInt             @id @default(dbgenerated("next_id()"))
   // This comment's own feedback target (its reactions and replies).
-  targetId       BigInt         @unique @map("target_id")
+  targetId       BigInt             @unique @map("target_id")
   // The target it was left on.
-  parentTargetId BigInt         @map("parent_target_id")
-  authorId       String         @map("author_id")
+  parentTargetId BigInt             @map("parent_target_id")
+  authorId       String             @map("author_id")
   body           String
-  createdAt      DateTime       @default(now()) @map("created_at")
-  updatedAt      DateTime       @updatedAt @map("updated_at")
-  target         FeedbackTarget @relation("TargetOwner", fields: [targetId], references: [id], onDelete: Cascade)
-  parentTarget   FeedbackTarget @relation("CommentsOnTarget", fields: [parentTargetId], references: [id], onDelete: Cascade)
-  author         User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+  target         FeedbackTargetNode @relation("TargetOwner", fields: [targetId], references: [id], onDelete: Cascade)
+  parentTarget   FeedbackTargetNode @relation("CommentsOnTarget", fields: [parentTargetId], references: [id], onDelete: Cascade)
+  author         UserNode           @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([parentTargetId, id]) // comments on a target, oldest first
   @@index([authorId])
-  @@map("comments")
+  @@map("comment_nodes")
 }

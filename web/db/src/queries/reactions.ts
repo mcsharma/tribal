@@ -13,7 +13,7 @@ export async function setReaction({
   userId: string
   type: ReactionType
 }) {
-  await prisma.reaction.upsert({
+  await prisma.reactionEdge.upsert({
     where: { targetId_userId: { targetId, userId } },
     create: { targetId, userId, type },
     update: { type },
@@ -27,7 +27,7 @@ export async function removeReaction({
   targetId: bigint
   userId: string
 }) {
-  await prisma.reaction.deleteMany({ where: { targetId, userId } })
+  await prisma.reactionEdge.deleteMany({ where: { targetId, userId } })
 }
 
 export type ReactionSummary = {
@@ -55,12 +55,12 @@ export async function summarizeReactions({
   if (targetIds.length === 0) return summaries
 
   const [groups, mine] = await Promise.all([
-    prisma.reaction.groupBy({
+    prisma.reactionEdge.groupBy({
       by: ['targetId', 'type'],
       where: { targetId: { in: targetIds } },
       _count: { _all: true },
     }),
-    prisma.reaction.findMany({
+    prisma.reactionEdge.findMany({
       where: { targetId: { in: targetIds }, userId: viewerId },
       select: { targetId: true, type: true },
     }),

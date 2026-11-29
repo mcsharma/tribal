@@ -10,7 +10,7 @@ export async function findUserByUsernameOrEmail(identifier: string) {
     value.includes('@') && !value.startsWith('@')
       ? { email: value.toLowerCase() }
       : { username: value.replace(/^@/, '').toLowerCase() }
-  return prisma.user.findUnique({
+  return prisma.userNode.findUnique({
     where,
     select: { id: true, name: true, username: true, image: true },
   })
@@ -31,7 +31,7 @@ export async function generateUniqueUsername(email: string): Promise<string> {
   let candidate = base
   let suffix = 2
   while (
-    await prisma.user.findUnique({
+    await prisma.userNode.findUnique({
       where: { username: candidate },
       select: { id: true },
     })

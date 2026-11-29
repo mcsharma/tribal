@@ -33,7 +33,7 @@ export async function listCirclePosts({
   cursor?: bigint | null
   limit: number
 }) {
-  const rows = await prisma.post.findMany({
+  const rows = await prisma.postNode.findMany({
     where: { circleId, ...(cursor ? { id: { lt: cursor } } : {}) },
     orderBy: { id: 'desc' },
     take: limit + 1,
@@ -62,14 +62,14 @@ export async function createPost({
 }) {
   return prisma.$transaction(async (tx) => {
     if (mediaIds.length > 0) {
-      const usable = await tx.media.count({
+      const usable = await tx.mediaNode.count({
         where: { id: { in: mediaIds }, uploaderId: authorId, post: null },
       })
       if (usable !== new Set(mediaIds).size || usable !== mediaIds.length) {
         return null
       }
     }
-    return tx.post.create({
+    return tx.postNode.create({
       // Relations via connect/create: Prisma doesn't allow raw foreign-key
       // IDs alongside a nested create.
       data: {

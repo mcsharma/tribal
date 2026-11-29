@@ -11,7 +11,7 @@ const userSummarySelect = {
 
 /** Circles the user belongs to, oldest first. */
 export async function listCirclesForUser(userId: string) {
-  return prisma.circle.findMany({
+  return prisma.circleNode.findMany({
     where: { members: { some: { userId } } },
     orderBy: { id: 'asc' },
     select: { id: true, name: true },
@@ -23,11 +23,11 @@ export type CircleSummary = Awaited<
 >[number]
 
 export async function countCirclesForUser(userId: string) {
-  return prisma.circleMember.count({ where: { userId } })
+  return prisma.circleMemberEdge.count({ where: { userId } })
 }
 
 export async function getCircle(circleId: bigint) {
-  return prisma.circle.findUnique({
+  return prisma.circleNode.findUnique({
     where: { id: circleId },
     select: { id: true, name: true, _count: { select: { members: true } } },
   })
@@ -41,7 +41,7 @@ export async function createCircle({
   name: string
   creatorId: string
 }) {
-  return prisma.circle.create({
+  return prisma.circleNode.create({
     data: {
       name,
       createdById: creatorId,
@@ -53,7 +53,7 @@ export async function createCircle({
 
 /** Members in the order they joined. */
 export async function listCircleMembers(circleId: bigint) {
-  return prisma.circleMember.findMany({
+  return prisma.circleMemberEdge.findMany({
     where: { circleId },
     orderBy: { joinedAt: 'asc' },
     select: {
@@ -71,7 +71,7 @@ export async function isCircleMember({
   circleId: bigint
   userId: string
 }) {
-  const row = await prisma.circleMember.findUnique({
+  const row = await prisma.circleMemberEdge.findUnique({
     where: { circleId_userId: { circleId, userId } },
     select: { userId: true },
   })
@@ -87,7 +87,7 @@ export async function addCircleMember({
   userId: string
   addedById: string
 }) {
-  return prisma.circleMember.create({
+  return prisma.circleMemberEdge.create({
     data: { circleId, userId, addedById },
     select: { userId: true },
   })

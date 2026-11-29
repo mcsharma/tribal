@@ -4,13 +4,15 @@
 
 export { prisma } from './client'
 export type {
-  Circle,
-  Comment,
-  FeedbackTarget,
-  Media,
-  Post,
-  Reaction,
-  User,
+  CircleMemberEdge,
+  CircleNode,
+  CommentNode,
+  FeedbackTargetNode,
+  MediaNode,
+  PostMediaEdge,
+  PostNode,
+  ReactionEdge,
+  UserNode,
 } from './__generated__/prisma/client'
 export {
   FeedbackTargetType,
