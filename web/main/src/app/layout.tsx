@@ -1,11 +1,5 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 import { JetBrains_Mono, Literata, Plus_Jakarta_Sans } from 'next/font/google'
-import {
-  NavBarFrame,
-  NavBarViewer,
-  NavBarViewerSkeleton,
-} from '@/components/NavBar'
 import { SWRProvider } from '@/components/SWRProvider'
 import './globals.css'
 
@@ -38,16 +32,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       data-scroll-behavior="smooth"
     >
       <body>
-        <SWRProvider>
-          <NavBarFrame>
-            {/* Session-dependent → dynamic → must sit behind Suspense under
-                cacheComponents. The rest of the nav is in the static shell. */}
-            <Suspense fallback={<NavBarViewerSkeleton />}>
-              <NavBarViewer />
-            </Suspense>
-          </NavBarFrame>
-          <main className="mx-auto max-w-[680px] px-4 py-6">{children}</main>
-        </SWRProvider>
+        {/* The nav bar lives in (app)/layout.tsx; /login and /dev are
+            full-page. */}
+        <SWRProvider>{children}</SWRProvider>
       </body>
     </html>
   )
