@@ -109,14 +109,20 @@ model VerificationNode {
 // add someone. A user can be in any number of circles.
 
 model CircleNode {
-  id          BigInt    @id @default(dbgenerated("next_id()"))
-  name        String
+  id           BigInt     @id @default(dbgenerated("next_id()"))
+  name         String
+  // One line under the name in the circle's header. Optional.
+  description  String?
+  // Header background. Null → a plain warm gradient. Cleared if the photo
+  // is deleted.
+  coverPhotoId BigInt?    @map("cover_photo_id")
+  coverPhoto   PhotoNode? @relation("CircleCover", fields: [coverPhotoId], references: [id], onDelete: SetNull)
   // Null if the creator's account is deleted; creators have no special
   // rights, so the circle lives on.
-  createdById String?   @map("created_by_id")
-  createdBy   UserNode? @relation("CircleCreator", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
+  createdById  String?    @map("created_by_id")
+  createdBy    UserNode?  @relation("CircleCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
 
   members         CircleMemberEdge[]
   posts           PostNode[]
@@ -267,6 +273,8 @@ model PhotoNode {
   sizeBytes  Int       @map("size_bytes")
   createdAt  DateTime  @default(now()) @map("created_at")
   media      MediaNode @relation("MediaOwner", fields: [mediaId], references: [id], onDelete: Cascade)
+
+  coverOf CircleNode[] @relation("CircleCover")
 
   @@map("photo_nodes")
 }

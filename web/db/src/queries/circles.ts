@@ -25,7 +25,13 @@ export type CircleSummary = Awaited<
 export async function getCircle(circleId: bigint) {
   return prisma.circleNode.findUnique({
     where: { id: circleId },
-    select: { id: true, name: true, _count: { select: { members: true } } },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      coverPhoto: { select: { storageKey: true, width: true, height: true } },
+      _count: { select: { members: true } },
+    },
   })
 }
 
