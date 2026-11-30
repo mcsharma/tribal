@@ -517,7 +517,7 @@ function Bubble({
           createdAt={comment.createdAt}
           isPostAuthor={isPostAuthor}
         />
-        <p className="text-on-surface-variant text-body-sm mt-0.5 break-words whitespace-pre-wrap">
+        <p className="text-ink text-content mt-0.5 break-words whitespace-pre-wrap">
           {comment.body}
         </p>
       </div>

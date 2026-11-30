@@ -35,7 +35,7 @@ export function PostCard({
         <header className="border-surface-container mx-4 flex items-center gap-2.5 border-b py-3 sm:mx-5">
           <UserAvatar user={post.author} size="sm" className="sm:hidden" />
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-            <span className="text-label-lg text-on-surface truncate">
+            <span className="text-content text-on-surface truncate font-semibold">
               {post.author.name}
             </span>
             <time
@@ -50,7 +50,7 @@ export function PostCard({
         </header>
 
         {post.body && (
-          <p className="text-on-surface-variant mx-4 mt-3 break-words whitespace-pre-wrap sm:mx-5">
+          <p className="text-ink text-content mx-4 mt-3 break-words whitespace-pre-wrap sm:mx-5">
             {post.body}
           </p>
         )}
