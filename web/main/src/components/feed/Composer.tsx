@@ -74,7 +74,14 @@ export function Composer({
         current.forEach((p) => URL.revokeObjectURL(p.previewUrl))
         return []
       })
-      await mutate(unstable_serialize(getFeedKey(circleId)))
+      // Refetch the feed's first page, where the new post goes. SWR keeps
+      // each page under its own key, and FeedList never refetches a page
+      // it has cached (revalidateFirstPage: false), so a plain revalidate
+      // would be a no-op once page 0 is cached (after a reaction, a
+      // comment, or a visit to another tab). Clear page 0 first.
+      const feedKey = getFeedKey(circleId)
+      await mutate(feedKey(0, null), undefined, { revalidate: false })
+      await mutate(unstable_serialize(feedKey))
     }
     return result
   }, null)
