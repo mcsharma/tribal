@@ -4,8 +4,7 @@ import sharp from 'sharp'
 import { PHOTO_SIZES, photoObjectKey, type PhotoSize } from '@tribal/db'
 import { putObject } from './storage'
 
-export const MAX_PHOTOS_PER_POST = 10
-export const MAX_PHOTO_BYTES = 20 * 1024 * 1024 // 20 MB
+export { MAX_PHOTO_BYTES } from './media-limits'
 
 // Sizes and file names are shared with the seed (see @tribal/db).
 export { photoObjectKey, type PhotoSize } from '@tribal/db'

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { createPost, parseSnowflake } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { isViewerInCircle } from '@/lib/dal/circles'
-import { MAX_PHOTOS_PER_POST } from '@/lib/photos'
+import { MAX_MEDIA_PER_POST } from '@/lib/media-limits'
 
 export type CreatePostState = { ok: true } | { ok: false; error: string } | null
 
@@ -13,7 +13,10 @@ const CreatePostInput = z.object({
   body: z.string().trim().max(5000, 'Keep it under 5000 characters.'),
   mediaIds: z
     .array(z.string())
-    .max(MAX_PHOTOS_PER_POST, `Up to ${MAX_PHOTOS_PER_POST} photos per post.`),
+    .max(
+      MAX_MEDIA_PER_POST,
+      `Up to ${MAX_MEDIA_PER_POST} photos and videos per post.`,
+    ),
 })
 
 export async function createPostAction(
@@ -37,11 +40,11 @@ export async function createPostAction(
   }
   const mediaIds = input.data.mediaIds.map(parseSnowflake)
   if (mediaIds.some((id) => id === null)) {
-    return { ok: false, error: 'Invalid photo.' }
+    return { ok: false, error: 'Invalid photo or video.' }
   }
   const body = input.data.body || null
   if (!body && mediaIds.length === 0) {
-    return { ok: false, error: 'Write something or add a photo.' }
+    return { ok: false, error: 'Write something or add a photo or video.' }
   }
 
   const post = await createPost({
@@ -53,7 +56,8 @@ export async function createPostAction(
   if (!post) {
     return {
       ok: false,
-      error: 'Some photos couldn’t be attached. Remove them and upload again.',
+      error:
+        'Some photos or videos couldn’t be attached. Remove them and upload again.',
     }
   }
   // The feed isn't cached on the server; the client re-fetches it via SWR

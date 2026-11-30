@@ -38,6 +38,7 @@ export type CircleMemberDTO = {
 }
 
 export type PhotoDTO = {
+  kind: 'photo'
   /** The photo's media ID — what the composer sends to attach it to a post. */
   id: string
   /** Signed URL of the feed-sized image (≤1080px). */
@@ -47,6 +48,29 @@ export type PhotoDTO = {
   width: number
   height: number
 }
+
+export type VideoStatusDTO = 'uploading' | 'processing' | 'ready' | 'failed'
+
+export type VideoDTO = {
+  kind: 'video'
+  /** The video's media ID — what the composer sends to attach it. */
+  id: string
+  status: VideoStatusDTO
+  /** Why it failed, when it did. */
+  error: string | null
+  /** Known once ready (width and height may stay null). */
+  width: number | null
+  height: number | null
+  durationMs: number | null
+  /** When ready: what the player needs. Signed, so only for viewers. */
+  playback: {
+    playbackId: string
+    tokens: { playback: string; thumbnail: string; storyboard: string }
+  } | null
+}
+
+/** A photo or a video, as attached to a post (in order). */
+export type MediaDTO = PhotoDTO | VideoDTO
 
 /** Everything a post's reaction bar shows. */
 export type ReactionStateDTO = {
@@ -63,7 +87,7 @@ export type PostDTO = ReactionStateDTO & {
   body: string | null
   createdAt: string
   author: UserSummaryDTO
-  photos: PhotoDTO[]
+  media: MediaDTO[]
   /** Comments directly on the post (replies not included). */
   commentCount: number
   /**

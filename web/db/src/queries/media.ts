@@ -1,5 +1,9 @@
 import { prisma } from '../client'
-import type { PhotoNode, VideoNode } from '../__generated__/prisma/client'
+import type {
+  PhotoNode,
+  Prisma,
+  VideoNode,
+} from '../__generated__/prisma/client'
 
 // Media: a shared media_nodes row (what posts attach, so photos and videos
 // share one ordered list) owned by one kind-specific node.
@@ -60,5 +64,93 @@ export async function createPhoto({
       },
     },
     select: { mediaId: true, storageKey: true, width: true, height: true },
+  })
+}
+
+/** What the app reads about a video. */
+export const videoSelect = {
+  mediaId: true,
+  status: true,
+  providerUploadId: true,
+  providerAssetId: true,
+  playbackId: true,
+  error: true,
+  durationMs: true,
+  width: true,
+  height: true,
+} as const
+export type VideoRow = Prisma.VideoNodeGetPayload<{
+  select: typeof videoSelect
+}>
+
+/**
+ * Creates a video (status UPLOADING) and its media row together, once the
+ * provider has handed out an upload for it.
+ */
+export async function createVideo({
+  uploaderId,
+  providerUploadId,
+}: {
+  uploaderId: string
+  providerUploadId: string
+}) {
+  return prisma.videoNode.create({
+    data: {
+      providerUploadId,
+      media: {
+        create: { kind: 'VIDEO', uploader: { connect: { id: uploaderId } } },
+      },
+    },
+    select: videoSelect,
+  })
+}
+
+/**
+ * A video by its media ID, with who may see it: its uploader, and (once
+ * it's in a post) the members of that post's circle.
+ */
+export async function findVideo(mediaId: bigint) {
+  return prisma.videoNode.findUnique({
+    where: { mediaId },
+    select: {
+      ...videoSelect,
+      media: {
+        select: {
+          uploaderId: true,
+          post: { select: { post: { select: { circleId: true } } } },
+        },
+      },
+    },
+  })
+}
+
+/** A video by the provider's upload or asset ID (for its webhooks). */
+export async function findVideoByProviderId({
+  uploadId,
+  assetId,
+}: {
+  uploadId?: string
+  assetId?: string
+}) {
+  if (!uploadId && !assetId) return null
+  return prisma.videoNode.findFirst({
+    where: {
+      OR: [
+        ...(uploadId ? [{ providerUploadId: uploadId }] : []),
+        ...(assetId ? [{ providerAssetId: assetId }] : []),
+      ],
+    },
+    select: videoSelect,
+  })
+}
+
+export async function updateVideo(
+  mediaId: bigint,
+  data: Prisma.VideoNodeUpdateInput,
+) {
+  return prisma.videoNode.update({
+    where: { mediaId },
+    data,
+    select: videoSelect,
   })
 }
