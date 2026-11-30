@@ -17,7 +17,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <NavBarViewer />
         </Suspense>
       </NavBarFrame>
-      <main className="mx-auto max-w-3xl px-4 pt-4 pb-10">{children}</main>
+      <main className="mx-auto max-w-page px-4 pt-4 pb-10">{children}</main>
     </>
   )
 }

@@ -11,7 +11,7 @@ import { UserMenu } from '@/components/nav/UserMenu'
 export function NavBarFrame({ children }: { children: React.ReactNode }) {
   return (
     <header className="bg-surface/90 sticky top-0 z-40 shadow-[0_1px_8px_rgb(92_60_40/0.06)] backdrop-blur-xl">
-      <div className="mx-auto grid h-16 max-w-3xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
+      <div className="mx-auto grid h-16 max-w-page grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
         <Link
           href="/"
           className="flex items-center gap-2 justify-self-start rounded-xl"

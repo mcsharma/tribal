@@ -217,6 +217,12 @@
 }
 
 @theme {
+  /* Layout widths (max-w-feed, max-w-page). A post card is 656px; beside it
+     (sm and up) sit the author's 40px avatar and a 12px gap, so the feed
+     column is 708px, and the page, with its 16px side padding, 740px. */
+  --container-feed: 708px;
+  --container-page: 740px;
+
   /* Radius scale as Stitch renders it: rounded-lg = 8px (buttons, inputs),
      rounded-xl = 12px (cards), rounded-full for pills. */
   --radius-sm: 0.25rem;

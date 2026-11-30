@@ -133,7 +133,7 @@ export function Composer({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
       }}
-      className="bg-surface-container-lowest dark:bg-surface-container-high border-outline-variant/30 pointer-events-auto mx-auto w-full max-w-2xl rounded-2xl border p-3 shadow-lg sm:p-4"
+      className="bg-surface-container-lowest dark:bg-surface-container-high border-outline-variant/30 pointer-events-auto mx-auto w-full max-w-feed rounded-2xl border p-3 shadow-lg sm:p-4"
     >
       <input type="hidden" name="circleId" value={circleId} />
       {ready.map((p) => (

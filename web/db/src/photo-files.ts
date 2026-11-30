@@ -4,7 +4,7 @@
 
 /**
  * Stored sizes. Each photo is resized once at upload, not per request:
- * `feed` fits the 680px feed column at ~1.5x density, `full` is for viewing
+ * `feed` fits a 656px post card at ~1.6x density, `full` is for viewing
  * a photo on its own.
  */
 export const PHOTO_SIZES = { feed: 1080, full: 2048 } as const

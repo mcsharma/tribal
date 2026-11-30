@@ -67,7 +67,7 @@ async function CircleFeed({
 
 function FeedSkeleton() {
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-feed flex-col gap-6">
       <PostCardSkeleton />
       <PostCardSkeleton />
     </div>
