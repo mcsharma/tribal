@@ -8,10 +8,6 @@ const monthDay = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
 })
 const fullDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
-const monthYear = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  year: 'numeric',
-})
 
 const startOfDay = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
@@ -42,4 +38,5 @@ export const formatDateTime = (iso: string) =>
     timeStyle: 'short',
   })
 
-export const formatMonthYear = (iso: string) => monthYear.format(new Date(iso))
+/** A plain date: "Nov 3, 2026". */
+export const formatDate = (iso: string) => fullDate.format(new Date(iso))

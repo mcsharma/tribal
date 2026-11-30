@@ -66,5 +66,7 @@ export async function getCircleMembers(
     user: m.user,
     addedBy: m.addedBy,
     joinedAt: m.joinedAt.toISOString(),
+    postCount: m.postCount,
+    isCreator: m.isCreator,
   }))
 }

@@ -30,10 +30,8 @@ export function CircleNav({ circles }: { circles: CircleDTO[] }) {
       >
         Updates
       </Link>
-      {/* The members screen isn't designed yet, so this tab does nothing
-          for now (/c/[id]/members still works by URL). */}
-      <button
-        type="button"
+      <Link
+        href={`/c/${circle.id}/members`}
         aria-current={onMembers ? 'page' : undefined}
         className={cn(tab, onMembers && activeTab)}
       >
@@ -41,7 +39,7 @@ export function CircleNav({ circles }: { circles: CircleDTO[] }) {
         <span className="bg-success text-success-foreground rounded-full px-1.5 text-label-sm">
           {circle.memberCount}
         </span>
-      </button>
+      </Link>
     </nav>
   )
 }

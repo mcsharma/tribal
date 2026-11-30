@@ -15,6 +15,7 @@ const avatarVariants = cva(
         sm: 'size-8 text-label-sm',
         md: 'size-10 text-label-md',
         lg: 'size-12 text-label-lg',
+        xl: 'size-16 text-headline-sm',
       },
     },
     defaultVariants: {

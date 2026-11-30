@@ -28,8 +28,13 @@ export type CircleDetailDTO = CircleDTO & {
 
 export type CircleMemberDTO = {
   user: UserSummaryDTO
+  /** Null for whoever started the circle (and if the adder was deleted). */
   addedBy: UserSummaryDTO | null
   joinedAt: string
+  /** Posts they've made in this circle. */
+  postCount: number
+  /** Whether they started the circle. */
+  isCreator: boolean
 }
 
 export type PhotoDTO = {

@@ -197,7 +197,7 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 | --- | --- |
 | `/` | Signed out: the sign-in screen (no separate login route). Signed in: redirects to the circle you last opened (cookie `tribal_last_circle`), or "start your first circle" |
 | `/c/[circleId]` | The circle's feed ("Updates"): hero, posts with reactions and a discussion preview (top comment + its top reply), floating composer |
-| `/c/[circleId]/members` | Members list + add someone by username or email |
+| `/c/[circleId]/members` | Members tab: a card per member (posts in the circle, added by, joined); the header's "Add member" adds by username or email |
 | `GET /api/circles/[circleId]/posts?cursor=` | Feed pages for SWR "Load more" |
 | `GET /api/feedback/[targetId]/comments?sort=popular\|recent&cursor=` | One page (3) of comments on any target (a post's comments, a comment's replies), loaded when expanded |
 | `POST /api/media` | Upload one photo (multipart `file`) |

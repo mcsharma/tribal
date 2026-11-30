@@ -2,8 +2,10 @@
 
 import { useActionState } from 'react'
 import { addMemberAction, type FormState } from '@/lib/actions/circles'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 
 export function AddMemberForm({ circleId }: { circleId: string }) {
   const [state, formAction, isPending] = useActionState<FormState, FormData>(
@@ -11,12 +13,12 @@ export function AddMemberForm({ circleId }: { circleId: string }) {
     null,
   )
   return (
-    <form action={formAction} className="flex flex-col gap-2">
+    <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="circleId" value={circleId} />
-      <label htmlFor="member-identifier" className="text-sm font-medium">
-        Add someone by username or email
-      </label>
-      <div className="flex gap-2">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="member-identifier" className="text-label-md">
+          Username or email
+        </Label>
         <Input
           id="member-identifier"
           name="identifier"
@@ -25,16 +27,20 @@ export function AddMemberForm({ circleId }: { circleId: string }) {
           autoComplete="off"
           aria-invalid={state?.ok === false || undefined}
         />
-        <Button type="submit" size="md" disabled={isPending}>
-          {isPending ? 'Adding…' : 'Add'}
-        </Button>
       </div>
       {state?.ok === false && (
-        <p className="text-sm text-destructive">{state.error}</p>
+        <Alert variant="danger">
+          <AlertDescription>{state.error}</AlertDescription>
+        </Alert>
       )}
       {state?.ok && (
-        <p className="text-sm text-success-foreground">{state.message}</p>
+        <Alert variant="success">
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
       )}
+      <Button type="submit" size="lg" disabled={isPending} className="self-end">
+        {isPending ? 'Adding…' : 'Add'}
+      </Button>
     </form>
   )
 }

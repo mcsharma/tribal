@@ -53,17 +53,37 @@ export async function createCircle({
   })
 }
 
-/** Members in the order they joined. */
+/**
+ * Members in the order they joined, each with how many posts they've made
+ * in the circle and whether they started it.
+ */
 export async function listCircleMembers(circleId: bigint) {
-  return prisma.circleMemberEdge.findMany({
-    where: { circleId },
-    orderBy: { joinedAt: 'asc' },
-    select: {
-      joinedAt: true,
-      user: { select: userSummarySelect },
-      addedBy: { select: userSummarySelect },
-    },
-  })
+  const [circle, members, posts] = await Promise.all([
+    prisma.circleNode.findUniqueOrThrow({
+      where: { id: circleId },
+      select: { createdById: true },
+    }),
+    prisma.circleMemberEdge.findMany({
+      where: { circleId },
+      orderBy: { joinedAt: 'asc' },
+      select: {
+        joinedAt: true,
+        user: { select: userSummarySelect },
+        addedBy: { select: userSummarySelect },
+      },
+    }),
+    prisma.postNode.groupBy({
+      by: ['authorId'],
+      where: { circleId },
+      _count: { _all: true },
+    }),
+  ])
+  const postCounts = new Map(posts.map((p) => [p.authorId, p._count._all]))
+  return members.map((m) => ({
+    ...m,
+    postCount: postCounts.get(m.user.id) ?? 0,
+    isCreator: m.user.id === circle.createdById,
+  }))
 }
 
 export async function isCircleMember({

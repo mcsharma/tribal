@@ -4,6 +4,7 @@ import { Lock } from 'lucide-react'
 import { parseSnowflake } from '@tribal/db'
 import { getCircleForViewer } from '@/lib/dal/circles'
 import { RememberCircle } from '@/components/circle/RememberCircle'
+import { AddMemberButton } from '@/components/circle/AddMemberButton'
 
 /**
  * Shared header for a circle's pages (the Updates/Members tabs live in the
@@ -60,15 +61,18 @@ async function CircleHero({
           ? '1 member'
           : `${circle.memberCount} members`}
       </span>
-      <div className="relative flex flex-col gap-1">
-        <h1 className="text-headline-lg text-white drop-shadow-sm">
-          {circle.name}
-        </h1>
-        {circle.description && (
-          <p className="max-w-xl text-white/85 drop-shadow-sm">
-            {circle.description}
-          </p>
-        )}
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-headline-lg text-white drop-shadow-sm">
+            {circle.name}
+          </h1>
+          {circle.description && (
+            <p className="max-w-xl text-white/85 drop-shadow-sm">
+              {circle.description}
+            </p>
+          )}
+        </div>
+        <AddMemberButton circleId={circle.id} circleName={circle.name} />
       </div>
     </section>
   )
