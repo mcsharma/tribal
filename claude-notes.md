@@ -184,12 +184,11 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 - **Media** is split by kind. A post attaches `media_nodes` rows (through
   `post_media_edges`, in order), and each media row is owned by one
   kind-specific node: `photo_nodes` (storage key, dimensions) or
-  `video_nodes` (status, duration; not used yet). It's the same pattern as
+  `video_nodes` (status, the provider's IDs, duration, size). It's the same pattern as
   feedback targets: `findMedia()` in `web/db/src/queries/media.ts` returns a
   typed `owner`, and deleting a photo or video deletes its media row
-  (`media_nodes_delete_owned()` trigger). Up to 10 per post; see "Photos and
-  storage" below.
-- **Extending later:** videos add a `MediaKind`.
+  (`media_nodes_delete_owned()` trigger). Up to 10 photos and videos
+  together per post; see "Photos and storage" and "Videos" below.
 
 ## App structure
 
@@ -201,6 +200,9 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 | `GET /api/circles/[circleId]/posts?cursor=` | Feed pages for SWR "Load more" |
 | `GET /api/feedback/[targetId]/comments?sort=popular\|recent&cursor=` | One page (3) of comments on any target (a post's comments, a comment's replies), loaded when expanded |
 | `POST /api/media` | Upload one photo (multipart `file`) |
+| `POST /api/videos` | Start a video upload: creates the video and returns a one-time Mux upload URL |
+| `GET /api/videos/[mediaId]` | A video's status (synced with Mux), and when ready the signed playback info. Uploader or circle members only |
+| `POST /api/webhooks/mux` | Mux's webhook (production; needs `MUX_WEBHOOK_SECRET`) |
 
 - **Writes** are Server Actions in `web/main/src/lib/actions/`: create
   circle, add member, create post, set/remove reaction and add comment (both
@@ -236,6 +238,36 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
   browser caching works.
 - **Not done yet:** photos uploaded but never posted stay in storage; they
   need a periodic cleanup job.
+
+## Videos
+
+- **Provider: Mux.** Everything that talks to it is in
+  `web/main/src/lib/video/mux.ts`, so it can be swapped. Our `video_nodes`
+  row is the source of truth; it keeps Mux's IDs under generic names
+  (`provider_upload_id`, `provider_asset_id`, `playback_id`).
+- **Upload:** the composer asks `POST /api/videos` for a one-time upload URL
+  (which creates the row, status `UPLOADING`), then the browser sends the
+  file straight to Mux in resumable 5 MB chunks (`@mux/upchunk`). Never
+  through our server. Limits (`lib/media-limits.ts`): 1 GB, 10 minutes
+  (checked once Mux has the file; longer videos are deleted and marked
+  failed), up to 1080p.
+- **Status** moves `UPLOADING` → `PROCESSING` → `READY` (or `FAILED`, with a
+  reason). `lib/dal/videos.ts` `syncVideo()` asks Mux whenever someone checks
+  on an unfinished video: the feed and composer poll `GET /api/videos/[id]`
+  every 4s until it's ready. In production Mux's webhook does the same, so
+  locally no webhook (or tunnel) is needed.
+- **Playback is signed:** a playback ID alone won't play. The server signs
+  short-lived (12h) tokens for the video, its poster and its storyboard, and
+  only for the uploader or the circle's members. The feed plays videos with
+  `@mux/mux-player-react` (lazy-loaded), in the same carousel as photos.
+- **Keys:** `MUX_*` in `web/.env` (see `.env.example`); use a separate Mux
+  environment for development.
+- **Tests:** with localStorage `tribal.testVideoUploads` = `1` (development
+  only), uploads are Mux test uploads: free, watermarked, cut to 10 seconds,
+  deleted after a day.
+- **Not done yet:** deleting a video from Mux when its post is deleted
+  (there's no post deletion yet), and cleaning up videos uploaded but never
+  posted.
 
 ## Working with the database
 
