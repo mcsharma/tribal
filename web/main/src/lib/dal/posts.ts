@@ -13,7 +13,14 @@ import { signedGetUrl } from '@/lib/storage'
 import { isViewerInCircle } from './circles'
 import { toCommentDTO } from './feedback'
 import { getViewer } from './session'
-import type { CommentPreviewDTO, PhotoDTO, PostDTO, PostPageDTO } from './dto'
+import type {
+  CommentPreviewDTO,
+  MediaDTO,
+  PhotoDTO,
+  PostDTO,
+  PostPageDTO,
+} from './dto'
+import { toVideoDTO } from './videos'
 
 export const FEED_PAGE_SIZE = 10
 
@@ -97,6 +104,7 @@ export async function toPhotoDTO(photo: {
     signedGetUrl(photoObjectKey(photo.storageKey, 'full')),
   ])
   return {
+    kind: 'photo',
     id: photo.mediaId.toString(),
     url,
     fullUrl,
@@ -115,12 +123,13 @@ async function toPostDTO(
     body: post.body,
     createdAt: post.createdAt.toISOString(),
     author: post.author,
-    // Photos only for now: video media is skipped until videos are supported.
-    photos: await Promise.all(
-      post.media.flatMap(({ media }) =>
+    media: await Promise.all(
+      post.media.flatMap(({ media }): Promise<MediaDTO>[] =>
         media.ownerPhoto
           ? [toPhotoDTO({ mediaId: media.id, ...media.ownerPhoto })]
-          : [],
+          : media.ownerVideo
+            ? [toVideoDTO(media.ownerVideo)]
+            : [],
       ),
     ),
     reactionCount: post.target.reactionCount,

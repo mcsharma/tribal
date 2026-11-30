@@ -1,4 +1,5 @@
 import { prisma } from '../client'
+import { videoSelect } from './media'
 
 // Pure data access: plain arguments in, rows out. No sessions, no
 // permissions, no framework imports — those belong to the caller (web/main's
@@ -16,6 +17,7 @@ const postInclude = {
           ownerPhoto: {
             select: { storageKey: true, width: true, height: true },
           },
+          ownerVideo: { select: videoSelect },
         },
       },
     },

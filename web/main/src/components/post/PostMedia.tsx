@@ -2,25 +2,31 @@
 
 import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Images } from 'lucide-react'
-import type { PhotoDTO } from '@/lib/dal/dto'
+import type { MediaDTO } from '@/lib/dal/dto'
 import { cn } from '@/lib/utils'
+import { PostVideo } from './PostVideo'
 
 /**
- * A post's photos, edge to edge in the card. One photo shows at its own
- * aspect ratio; several become a swipeable carousel (scroll-snap, so touch
- * and trackpads work natively) with arrows, a "1 / 4" counter and dots.
- * Each photo opens its full-size version.
+ * A post's photos and videos, edge to edge in the card. One item shows at
+ * its own aspect ratio (up to 600px tall); several become a swipeable
+ * carousel (scroll-snap, so touch and trackpads work natively) with arrows,
+ * a "1 / 4" counter and dots. Each photo opens its full-size version;
+ * videos play in place.
  *
  * Plain <img> rather than next/image: photos are already resized at upload,
  * and their signed URLs come from private storage.
  */
-export function PostPhotos({ photos }: { photos: PhotoDTO[] }) {
+export function PostMedia({ media }: { media: MediaDTO[] }) {
   const track = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
-  if (photos.length === 0) return null
+  if (media.length === 0) return null
 
-  if (photos.length === 1) {
-    const photo = photos[0]!
+  if (media.length === 1) {
+    const item = media[0]!
+    if (item.kind === 'video') {
+      return <PostVideo video={item} ownShape />
+    }
+    const photo = item
     return (
       <a
         href={photo.fullUrl}
@@ -56,46 +62,56 @@ export function PostPhotos({ photos }: { photos: PhotoDTO[] }) {
           setIndex(Math.round(el.scrollLeft / el.clientWidth))
         }}
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        aria-label="Photos"
+        aria-label="Photos and videos"
       >
-        {photos.map((photo, i) => (
-          <a
-            key={photo.id}
-            href={photo.fullUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="relative aspect-[4/3] w-full shrink-0 snap-center"
-            aria-label={`Photo ${i + 1} of ${photos.length}`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photo.url}
-              alt=""
-              loading={i === 0 ? 'eager' : 'lazy'}
-              className="size-full object-cover"
-            />
-          </a>
-        ))}
+        {media.map((item, i) =>
+          item.kind === 'video' ? (
+            <div
+              key={item.id}
+              className="relative aspect-[4/3] w-full shrink-0 snap-center"
+              aria-label={`Video ${i + 1} of ${media.length}`}
+            >
+              <PostVideo video={item} className="size-full" />
+            </div>
+          ) : (
+            <a
+              key={item.id}
+              href={item.fullUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative aspect-[4/3] w-full shrink-0 snap-center"
+              aria-label={`Photo ${i + 1} of ${media.length}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={item.url}
+                alt=""
+                loading={i === 0 ? 'eager' : 'lazy'}
+                className="size-full object-cover"
+              />
+            </a>
+          ),
+        )}
       </div>
 
       <span className={cn(overlayPill, 'absolute top-3 right-3')}>
         <Images className="size-3.5 text-[#fcba5f]" />
-        {index + 1} / {photos.length}
+        {index + 1} / {media.length}
       </span>
       {index > 0 && (
         <button
           type="button"
-          aria-label="Previous photo"
+          aria-label="Previous"
           onClick={() => go(index - 1)}
           className={cn(arrow, 'left-3')}
         >
           <ArrowLeft />
         </button>
       )}
-      {index < photos.length - 1 && (
+      {index < media.length - 1 && (
         <button
           type="button"
-          aria-label="Next photo"
+          aria-label="Next"
           onClick={() => go(index + 1)}
           className={cn(arrow, 'right-3')}
         >
@@ -103,9 +119,9 @@ export function PostPhotos({ photos }: { photos: PhotoDTO[] }) {
         </button>
       )}
       <div className="pointer-events-none absolute right-0 bottom-3 left-0 flex justify-center gap-1.5">
-        {photos.map((photo, i) => (
+        {media.map((item, i) => (
           <span
-            key={photo.id}
+            key={item.id}
             className={cn(
               'size-1.5 rounded-full bg-white/50 transition-all',
               i === index && 'w-4 bg-white',

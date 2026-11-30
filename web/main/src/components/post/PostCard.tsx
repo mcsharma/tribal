@@ -5,11 +5,11 @@ import type { PostDTO, UserSummaryDTO } from '@/lib/dal/dto'
 import { formatDateTime, formatWhen } from '@/lib/format'
 import { UserAvatar } from '@/components/UserAvatar'
 import { Discussion } from '@/components/feedback/Discussion'
-import { PostPhotos } from './PostPhotos'
+import { PostMedia } from './PostMedia'
 import { ReactionBar } from './ReactionBar'
 
 /**
- * One post: author bubble, text, photos, reactions, and its discussion —
+ * One post: author bubble, text, photos and videos, reactions, and its discussion —
  * a preview (top comment and its top reply) until opened.
  */
 export function PostCard({
@@ -54,9 +54,9 @@ export function PostCard({
             {post.body}
           </p>
         )}
-        {post.photos.length > 0 && (
+        {post.media.length > 0 && (
           <div className="mt-3">
-            <PostPhotos photos={post.photos} />
+            <PostMedia media={post.media} />
           </div>
         )}
 
