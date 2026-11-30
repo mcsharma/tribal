@@ -288,18 +288,27 @@ enum VideoStatus {
   @@map("video_status")
 }
 
-// Not used yet: the shape video upload will build on (see the video
-// pipeline research — a managed provider behind this table).
+// A video hosted by the video provider (Mux): the browser uploads straight
+// to it, and it transcodes and streams. This row is the source of truth for
+// status; the provider IDs have generic names so the provider can be
+// swapped.
 model VideoNode {
-  id         BigInt      @id @default(dbgenerated("next_id()"))
-  mediaId    BigInt      @unique @map("media_id")
-  status     VideoStatus @default(UPLOADING)
-  durationMs Int?        @map("duration_ms")
-  width      Int?
-  height     Int?
-  createdAt  DateTime    @default(now()) @map("created_at")
-  updatedAt  DateTime    @updatedAt @map("updated_at")
-  media      MediaNode   @relation("MediaOwner", fields: [mediaId], references: [id], onDelete: Cascade)
+  id               BigInt      @id @default(dbgenerated("next_id()"))
+  mediaId          BigInt      @unique @map("media_id")
+  status           VideoStatus @default(UPLOADING)
+  // The provider's upload (created first), the asset it becomes once the
+  // file arrives, and the ID players stream it by (signed: members only).
+  providerUploadId String      @unique @map("provider_upload_id")
+  providerAssetId  String?     @unique @map("provider_asset_id")
+  playbackId       String?     @map("playback_id")
+  // Why it failed (not a video, over the limits, …), shown to the uploader.
+  error            String?
+  durationMs       Int?        @map("duration_ms")
+  width            Int?
+  height           Int?
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  media            MediaNode   @relation("MediaOwner", fields: [mediaId], references: [id], onDelete: Cascade)
 
   @@map("video_nodes")
 }
