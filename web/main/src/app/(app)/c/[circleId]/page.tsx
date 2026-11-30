@@ -5,6 +5,7 @@ import { parseSnowflake } from '@tribal/db'
 import { getViewer } from '@/lib/dal/session'
 import { getCircleForViewer } from '@/lib/dal/circles'
 import { getCircleFeedPage } from '@/lib/dal/posts'
+import { UserAvatar } from '@/components/UserAvatar'
 import { Composer } from '@/components/feed/Composer'
 import { FeedList } from '@/components/feed/FeedList'
 import { PostCardSkeleton } from '@/components/post/PostCard'
@@ -46,21 +47,20 @@ async function CircleFeed({
 
   return (
     <>
-      {/* Bottom padding so the last post can scroll above the composer. */}
-      <div className="pb-36">
-        <FeedList
-          circleId={circle.id}
-          viewer={viewer}
-          initialPage={firstPage}
+      {/* The composer heads the feed, shaped like a post: your avatar, then
+          the card. */}
+      <div className="mx-auto flex w-full max-w-feed gap-3">
+        <UserAvatar
+          user={viewer}
+          className="ring-primary/25 mt-1 hidden shrink-0 ring-2 sm:flex"
         />
-      </div>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-background via-background/80 to-transparent px-4 pt-8 pb-4">
         <Composer
           circleId={circle.id}
           circleName={circle.name}
           memberCount={circle.memberCount}
         />
       </div>
+      <FeedList circleId={circle.id} viewer={viewer} initialPage={firstPage} />
     </>
   )
 }

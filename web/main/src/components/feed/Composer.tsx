@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useSWRConfig } from 'swr'
 import { unstable_serialize } from 'swr/infinite'
-import { ArrowUpRight, ImagePlus, Loader2, X } from 'lucide-react'
+import { SendIcon, ImagePlus, Loader2, X } from 'lucide-react'
 import { createPostAction, type CreatePostState } from '@/lib/actions/posts'
 import type { PhotoDTO } from '@/lib/dal/dto'
 import { Button } from '@/components/ui/button'
@@ -33,10 +33,10 @@ async function uploadPhoto(file: File): Promise<PhotoDTO> {
 }
 
 /**
- * New-post box, floating at the bottom of the circle. Photos upload as soon
- * as they're picked (POST /api/media), so by the time you press Send only
- * their IDs go with the text. On success the feed is revalidated through SWR
- * and scrolled to the top, where the new post appears.
+ * New-post box, heading the circle's feed. Photos upload as soon as they're
+ * picked (POST /api/media), so by the time you press Send only their IDs go
+ * with the text. On success the feed is revalidated through SWR, and the new
+ * post appears right below.
  */
 export function Composer({
   circleId,
@@ -75,7 +75,6 @@ export function Composer({
         return []
       })
       await mutate(unstable_serialize(getFeedKey(circleId)))
-      window.scrollTo({ top: 0, behavior: 'smooth' })
     }
     return result
   }, null)
@@ -126,6 +125,25 @@ export function Composer({
   const [focused, setFocused] = useState(false)
   const roomy = focused || body !== '' || photos.length > 0
 
+  const photoButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-md"
+      aria-label="Add photos"
+      disabled={isPending || photos.length >= MAX_PHOTOS}
+      // Keep focus where it is: focusing the form would expand it and move
+      // this button before the click lands.
+      onMouseDown={(e) => e.preventDefault()}
+      // Collapsed, Tab goes to the field (which expands) rather than here.
+      tabIndex={roomy ? undefined : -1}
+      onClick={() => fileInput.current?.click()}
+      className="text-on-surface-variant"
+    >
+      <ImagePlus />
+    </Button>
+  )
+
   return (
     <form
       action={formAction}
@@ -133,25 +151,50 @@ export function Composer({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false)
       }}
-      className="bg-surface-container-lowest dark:bg-surface-container-high border-outline-variant/30 pointer-events-auto mx-auto w-full max-w-feed rounded-2xl border p-3 shadow-lg sm:p-4"
+      className={cn(
+        'bg-surface-container-lowest dark:bg-surface-container-low border-outline-variant/30 min-w-0 flex-1 rounded-2xl border shadow-sm sm:rounded-tl-sm',
+        roomy ? 'p-3 sm:p-4' : 'p-2 pl-3 sm:pl-4',
+      )}
     >
       <input type="hidden" name="circleId" value={circleId} />
       {ready.map((p) => (
         <input key={p.key} type="hidden" name="mediaId" value={p.mediaId} />
       ))}
 
-      <textarea
-        name="body"
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        placeholder={`Share something with ${circleName}…`}
-        aria-label="New post"
-        aria-invalid={state?.ok === false || undefined}
-        disabled={isPending}
-        maxLength={5000}
-        rows={roomy ? 3 : 1}
-        className="text-body-md text-on-surface placeholder:text-on-surface-variant/70 w-full resize-none bg-transparent px-1 outline-none"
-      />
+      {/* Collapsed (not focused, nothing written or attached): one line,
+          with the photo and send buttons as icons beside it. Expanded: three
+          lines, then the full row of controls. */}
+      <div className={cn('flex gap-2', !roomy && 'items-center')}>
+        <textarea
+          name="body"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder={`Share something with ${circleName}…`}
+          aria-label="New post"
+          aria-invalid={state?.ok === false || undefined}
+          disabled={isPending}
+          maxLength={5000}
+          rows={roomy ? 3 : 1}
+          className={cn(
+            'text-content text-on-surface placeholder:text-on-surface-variant/70 min-w-0 flex-1 resize-none bg-transparent px-1 outline-none',
+            !roomy && 'py-1.5',
+          )}
+        />
+        {!roomy && (
+          <>
+            {photoButton}
+            <Button
+              type="submit"
+              size="icon-md"
+              aria-label="Send"
+              disabled
+              // Collapsed means nothing to send yet.
+            >
+              <SendIcon />
+            </Button>
+          </>
+        )}
+      </div>
 
       {photos.length > 0 && (
         <ul
@@ -198,52 +241,44 @@ export function Composer({
         </ul>
       )}
 
-      <div className={cn('flex items-center gap-2', roomy ? 'mt-3' : 'mt-1')}>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => addFiles(e.target.files)}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-md"
-          aria-label="Add photos"
-          disabled={isPending || photos.length >= MAX_PHOTOS}
-          onClick={() => fileInput.current?.click()}
-          className="text-on-surface-variant"
-        >
-          <ImagePlus />
-        </Button>
-        {photos.length > 0 && (
-          <span className="text-label-sm text-on-surface-variant">
-            {photos.length}/{MAX_PHOTOS}
-          </span>
-        )}
-        <div className="ml-auto flex min-w-0 items-center gap-3">
-          {state?.ok === false ? (
-            <p className="text-danger-foreground text-body-sm truncate">
-              {state.error}
-            </p>
-          ) : failed ? (
-            <p className="text-danger-foreground text-body-sm truncate">
-              Remove photos that failed to upload.
-            </p>
-          ) : (
-            <span className="text-label-sm text-on-surface-variant hidden sm:inline">
-              Visible to{' '}
-              {memberCount === 1 ? 'only you' : `${memberCount} members`}
+      {roomy && (
+        <div className="mt-3 flex items-center gap-2">
+          {photoButton}
+          {photos.length > 0 && (
+            <span className="text-label-sm text-on-surface-variant">
+              {photos.length}/{MAX_PHOTOS}
             </span>
           )}
-          <Button type="submit" size="md" disabled={!canPost}>
-            {isPending ? 'Sending…' : uploading ? 'Uploading…' : 'Send'}
-            {!isPending && !uploading && <ArrowUpRight />}
-          </Button>
+          <div className="ml-auto flex min-w-0 items-center gap-3">
+            {state?.ok === false ? (
+              <p className="text-danger-foreground text-body-sm truncate">
+                {state.error}
+              </p>
+            ) : failed ? (
+              <p className="text-danger-foreground text-body-sm truncate">
+                Remove photos that failed to upload.
+              </p>
+            ) : (
+              <span className="text-label-sm text-on-surface-variant hidden sm:inline">
+                Visible to{' '}
+                {memberCount === 1 ? 'only you' : `${memberCount} members`}
+              </span>
+            )}
+            <Button type="submit" size="md" disabled={!canPost}>
+              {isPending ? 'Sending…' : uploading ? 'Uploading…' : 'Send'}
+              {!isPending && !uploading && <SendIcon />}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => addFiles(e.target.files)}
+      />
     </form>
   )
 }
