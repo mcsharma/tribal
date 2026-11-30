@@ -726,7 +726,7 @@ function CommentBox({
             maxLength={2000}
             disabled={isPending}
             autoFocus={autoFocus}
-            className="bg-surface-container-lowest dark:bg-surface-container-low border-outline-variant/40 text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus-visible:ring-ring/25 h-10 w-full rounded-full border pr-11 pl-4 transition-shadow outline-none focus-visible:ring-[3px]"
+            className="bg-surface-container-lowest dark:bg-surface-container-low border-outline-variant/40 text-content text-on-surface placeholder:text-on-surface-variant/70 focus-visible:ring-ring/25 h-10 w-full rounded-full border pr-11 pl-4 transition-shadow outline-none focus-visible:ring-[3px]"
           />
           <button
             type="submit"

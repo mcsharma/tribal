@@ -272,8 +272,8 @@
   --text-body-sm: 0.8125rem;
   --text-body-sm--line-height: 1.25rem;
   /* What people write: posts, comments and replies, all one size. */
-  --text-content: 0.875rem;
-  --text-content--line-height: 1.375rem;
+  --text-content: 0.9375rem;
+  --text-content--line-height: 1.5rem;
   --text-label-lg: 0.9375rem;
   --text-label-lg--line-height: 1.25rem;
   --text-label-lg--letter-spacing: 0.01em;
