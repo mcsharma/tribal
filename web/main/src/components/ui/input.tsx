@@ -38,9 +38,9 @@ function Input({
         type={type}
         data-slot="input"
         className={cn(
-          // Stitch inputs: filled, borderless, 8px corners; focus lifts the
-          // fill and adds a soft terracotta ring.
-          'bg-input text-foreground placeholder:text-on-surface-variant/60 selection:bg-primary selection:text-primary-foreground file:text-foreground focus-visible:bg-surface-container-lowest focus-visible:ring-ring/25 aria-invalid:ring-destructive/40 flex h-11 w-full min-w-0 rounded-lg px-4 text-body-md shadow-inner shadow-on-surface/[0.03] transition-[background-color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-label-md focus-visible:ring-[3px] aria-invalid:ring-[3px]',
+          // White with a thin border and 8px corners; on focus the border
+          // gives way to a soft terracotta ring (one outline, not two).
+          'bg-input border-outline-variant/60 text-foreground placeholder:text-on-surface-variant/60 selection:bg-primary selection:text-primary-foreground file:text-foreground focus-visible:ring-ring/25 aria-invalid:ring-destructive/40 flex h-11 w-full min-w-0 rounded-lg border px-4 text-body-md transition-[border-color,box-shadow] outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-label-md focus-visible:border-transparent focus-visible:ring-[3px] aria-invalid:border-transparent aria-invalid:ring-[3px]',
           leadingIcon && 'pl-11',
           trailingIcon && 'pr-11',
           className,

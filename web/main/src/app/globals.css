@@ -63,8 +63,8 @@
   --destructive: #ba1a1a;
   --destructive-foreground: #ffffff;
   --border: var(--surface-container-highest);
-  /* Input fill (Stitch inputs are filled, borderless). */
-  --input: var(--surface-container-low);
+  /* Text field fill: white, with a thin border (see ui/input.tsx). */
+  --input: var(--surface-container-lowest);
   --ring: #9f3c16;
 
   /* Tones for badges and alerts. */
