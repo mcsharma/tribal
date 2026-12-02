@@ -2,6 +2,9 @@
 
 A new social media for close friends, without the clutter of public content.
 
+**Live:** https://tribal.mcsharma.dev (hosted on Railway; every push to
+`main` that touches `web/` deploys).
+
 Monorepo: everything web lives in `web/` (a pnpm
 workspace); non-web backends (e.g. a C++ offline feed generator) go in
 `services/`, each with its own toolchain.
