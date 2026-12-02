@@ -2,7 +2,10 @@ import 'server-only'
 import { betterAuth } from 'better-auth'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { nextCookies } from 'better-auth/next-js'
+import { createElement } from 'react'
 import { generateUniqueUsername, prisma } from '@tribal/db'
+import { sendEmail } from '@/lib/email/send'
+import { VerifyEmail } from '@/lib/email/templates/VerifyEmail'
 
 // Reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the environment
 // (web/.env). Mounted at /api/auth/* by app/api/auth/[...all]/route.ts.
@@ -24,7 +27,29 @@ export const auth = betterAuth({
     },
   },
 
-  emailAndPassword: { enabled: true },
+  // Email sign-ups must verify their email before anything else: no session
+  // until then. Signing in unverified sends a fresh link (and fails with
+  // EMAIL_NOT_VERIFIED, which the sign-in screen turns into "check your
+  // inbox"). Google and invite sign-ups arrive verified.
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: 8,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    // The link signs you in, then goes to the sign-up's callbackURL (/).
+    autoSignInAfterVerification: true,
+    expiresIn: 24 * 60 * 60,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendEmail({
+        to: user.email,
+        subject: 'Confirm your email for Tribal',
+        body: createElement(VerifyEmail, { name: user.name, url }),
+      })
+    },
+  },
 
   socialProviders: isGoogleEnabled
     ? {

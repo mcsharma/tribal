@@ -33,12 +33,13 @@ async function Home({
 }) {
   const viewer = await getViewer()
   if (!viewer) {
-    // Google sends people back here with ?error=… when sign-in fails.
+    // Failed Google sign-ins and bad verification links come back here as
+    // ?error=<code>.
     const { error } = await searchParams
     return (
       <SignInScreen
         googleEnabled={isGoogleEnabled}
-        googleError={typeof error === 'string' ? error : null}
+        authError={typeof error === 'string' ? error : null}
       />
     )
   }

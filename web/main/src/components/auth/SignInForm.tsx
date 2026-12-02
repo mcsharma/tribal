@@ -2,7 +2,16 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  MailCheck,
+  User,
+} from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -11,72 +20,52 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { GoogleIcon } from './GoogleIcon'
 
-/** What to say when Google sign-in comes back with Better Auth's error code. */
-function googleErrorMessage(code: string) {
-  switch (code) {
+// The signed-out home: Sign in and Sign up tabs, and "Check your inbox",
+// where email sign-ups wait until they verify (sign-up leads there, and so
+// does signing in unverified, which also sends a fresh link). Nothing else
+// is reachable until then: Better Auth gives unverified accounts no session.
+
+type View =
+  | { mode: 'sign-in' }
+  | { mode: 'sign-up' }
+  | { mode: 'check-inbox'; email: string; resent: boolean }
+
+/** Errors that come back to / as ?error=<code>, from Google or a link. */
+function authErrorMessage(code: string) {
+  switch (code.toLowerCase()) {
     case 'access_denied':
       return 'Google sign-in was cancelled.'
     case 'account_not_linked':
     case 'unable_to_link_account':
       return 'That email already has an account here. Sign in with your password.'
+    case 'token_expired':
+      return 'That verification link has expired. Sign in to get a new one.'
+    case 'invalid_token':
+      return 'That verification link isn’t valid. Sign in to get a new one.'
     default:
-      return 'Couldn’t sign in with Google. Try again.'
+      return 'Something went wrong signing in. Try again.'
   }
 }
 
 export function SignInForm({
   googleEnabled,
-  googleError,
+  authError,
 }: {
   googleEnabled: boolean
-  googleError: string | null
+  authError: string | null
 }) {
-  const router = useRouter()
+  const [view, setView] = useState<View>({ mode: 'sign-in' })
   const [error, setError] = useState<string | null>(
-    googleError ? googleErrorMessage(googleError) : null,
+    authError ? authErrorMessage(authError) : null,
   )
-  const [isPending, setIsPending] = useState(false)
-  const [isGooglePending, setIsGooglePending] = useState(false)
-
-  // Off to Google, and back to / (signed in, so on to your circle). On
-  // failure Google's callback lands on /?error=<code>, shown above.
-  async function signInWithGoogle() {
+  const switchTo = (mode: 'sign-in' | 'sign-up') => {
     setError(null)
-    setIsGooglePending(true)
-    const { error } = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: '/',
-      errorCallbackURL: '/',
-    })
-    if (error) {
-      setIsGooglePending(false)
-      setError(error.message ?? 'Couldn’t sign in with Google. Try again.')
-    }
+    setView({ mode })
   }
-  const [showPassword, setShowPassword] = useState(false)
-  const [rememberMe, setRememberMe] = useState(true)
-
-  // onSubmit rather than <form action>: React resets the form after an
-  // action, which would wipe the email on a wrong password.
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const formData = new FormData(event.currentTarget)
-    setError(null)
-    setIsPending(true)
-    const { error } = await authClient.signIn.email({
-      email: String(formData.get('email')),
-      password: String(formData.get('password')),
-      rememberMe,
-    })
-    setIsPending(false)
-    if (error) {
-      setError(error.message ?? 'Something went wrong.')
-      return
-    }
-    // Already on /: re-render it with the session to show the signed-in home.
-    router.refresh()
-  }
+  const checkInbox = (email: string, resent: boolean) =>
+    setView({ mode: 'check-inbox', email, resent })
 
   return (
     <Card
@@ -86,164 +75,413 @@ export function SignInForm({
       {/* Warm rim along the top edge. */}
       <div className="from-tonal-border via-primary to-success-foreground absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r" />
 
-      {/* Sign up isn't built yet: the tabs are pinned to "Sign in" (no
-          onValueChange), so clicking "Sign up" does nothing. */}
-      <Tabs value="sign-in" className="mb-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="sign-in">Sign in</TabsTrigger>
-          <TabsTrigger value="sign-up">Sign up</TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      <div className="mb-6">
-        <h2 className="text-headline-sm text-on-surface">Welcome back home</h2>
-        <p className="text-body-sm text-on-surface-variant mt-0.5">
-          Step inside your circle&apos;s quiet gathering spot.
-        </p>
-      </div>
-
-      {googleEnabled && (
+      {view.mode === 'check-inbox' ? (
+        <CheckInbox
+          email={view.email}
+          resent={view.resent}
+          onBack={() => switchTo('sign-in')}
+        />
+      ) : (
         <>
-          <Button
-            type="button"
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            disabled={isGooglePending}
-            onClick={signInWithGoogle}
+          <Tabs
+            value={view.mode}
+            onValueChange={(mode) => switchTo(mode as 'sign-in' | 'sign-up')}
+            className="mb-6"
           >
-            <GoogleIcon />
-            {isGooglePending ? 'Opening Google…' : 'Continue with Google'}
-          </Button>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="sign-in">Sign in</TabsTrigger>
+              <TabsTrigger value="sign-up">Sign up</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-          <div className="relative my-6 flex items-center justify-center">
-            <div className="bg-outline-variant/40 h-px w-full" />
-            <span className="bg-surface-container-lowest dark:bg-surface-container text-on-surface-variant absolute px-3 text-label-sm font-medium">
-              or continue with email
-            </span>
+          <div className="mb-6">
+            <h2 className="text-headline-sm text-on-surface">
+              {view.mode === 'sign-in'
+                ? 'Welcome back home'
+                : 'Make a home for your people'}
+            </h2>
+            <p className="text-body-sm text-on-surface-variant mt-0.5">
+              {view.mode === 'sign-in'
+                ? 'Step inside your circle’s quiet gathering spot.'
+                : 'Create your account, then start a circle or join one you’re added to.'}
+            </p>
           </div>
-        </>
-      )}
 
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="email" className="text-label-md">
-            Email address
-          </Label>
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            placeholder="you@domain.com"
-            required
-            autoComplete="email"
-            trailingIcon={<Mail />}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="password" className="text-label-md">
-            Password
-          </Label>
-          <Input
-            id="password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            placeholder="••••••••••••"
-            required
-            minLength={8}
-            autoComplete="current-password"
-            trailingIcon={
-              <button
-                type="button"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="hover:text-on-surface -m-1 flex rounded-md p-1 transition-colors"
-                onClick={() => setShowPassword(!showPassword)}
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </button>
-            }
-          />
-        </div>
-
-        <div className="flex items-center justify-between pt-1">
-          <Label className="text-body-sm text-on-surface-variant font-normal">
-            <Checkbox
-              checked={rememberMe}
-              onCheckedChange={(checked) => setRememberMe(checked)}
-            />
-            Remember this device
-          </Label>
-          {/* No reset flow yet. */}
-          <button
-            type="button"
-            className="text-brand text-label-sm underline-offset-4 hover:underline"
-          >
-            Forgot password?
-          </button>
-        </div>
-
-        {error && (
-          <Alert variant="danger">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        <Button
-          type="submit"
-          size="lg"
-          disabled={isPending}
-          className="group shadow-primary/20 mt-2 w-full shadow-md"
-        >
-          {isPending ? 'Signing in…' : 'Enter your circles'}
-          {!isPending && (
-            <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+          {googleEnabled && (
+            <>
+              <GoogleButton onError={setError} />
+              <div className="relative my-6 flex items-center justify-center">
+                <div className="bg-outline-variant/40 h-px w-full" />
+                <span className="bg-surface-container-lowest dark:bg-surface-container text-on-surface-variant absolute px-3 text-label-sm font-medium">
+                  or continue with email
+                </span>
+              </div>
+            </>
           )}
-        </Button>
-      </form>
 
-      <Alert className="bg-surface-container-high/60 mt-6">
-        <Lock className="text-success-foreground" />
-        <AlertDescription>
-          <p>
-            <strong className="text-on-surface font-semibold">
-              Purely private:
-            </strong>{' '}
-            every circle needs an invite from someone you already know. No
-            public discovery.
-          </p>
-        </AlertDescription>
-      </Alert>
+          {view.mode === 'sign-in' ? (
+            <SignInFields
+              error={error}
+              setError={setError}
+              onUnverified={(email) => checkInbox(email, true)}
+            />
+          ) : (
+            <SignUpFields
+              error={error}
+              setError={setError}
+              onSignedUp={(email) => checkInbox(email, false)}
+            />
+          )}
 
-      {/* Seeded accounts (web/db/prisma/seed.ts) — development builds only. */}
-      {process.env.NODE_ENV === 'development' && (
-        <p className="text-body-sm text-on-surface-variant mt-4 text-center">
-          Demo: alice@example.com / password123 (also bob, carol, dave, erin)
-        </p>
+          <Alert className="bg-surface-container-high/60 mt-6">
+            <Lock className="text-success-foreground" />
+            <AlertDescription>
+              <p>
+                <strong className="text-on-surface font-semibold">
+                  Purely private:
+                </strong>{' '}
+                every circle needs an invite from someone you already know. No
+                public discovery.
+              </p>
+            </AlertDescription>
+          </Alert>
+
+          {/* Seeded accounts (web/db/prisma/seed.ts) — development only. */}
+          {process.env.NODE_ENV === 'development' &&
+            view.mode === 'sign-in' && (
+              <p className="text-body-sm text-on-surface-variant mt-4 text-center">
+                Demo: alice@example.com / password123 (also bob, carol, dave,
+                erin)
+              </p>
+            )}
+        </>
       )}
     </Card>
   )
 }
 
-function GoogleIcon() {
+/** Off to Google, and back to / (signed in); errors come back as ?error=. */
+function GoogleButton({ onError }: { onError: (error: string) => void }) {
+  const [isPending, setIsPending] = useState(false)
   return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
-      <path
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-        fill="#4285F4"
+    <Button
+      type="button"
+      variant="secondary"
+      size="lg"
+      className="w-full"
+      disabled={isPending}
+      onClick={async () => {
+        setIsPending(true)
+        const { error } = await authClient.signIn.social({
+          provider: 'google',
+          callbackURL: '/',
+          errorCallbackURL: '/',
+        })
+        if (error) {
+          setIsPending(false)
+          onError(error.message ?? 'Couldn’t sign in with Google. Try again.')
+        }
+      }}
+    >
+      <GoogleIcon />
+      {isPending ? 'Opening Google…' : 'Continue with Google'}
+    </Button>
+  )
+}
+
+function SignInFields({
+  error,
+  setError,
+  onUnverified,
+}: {
+  error: string | null
+  setError: (error: string | null) => void
+  /** Not verified yet: Better Auth has just sent a fresh link. */
+  onUnverified: (email: string) => void
+}) {
+  const router = useRouter()
+  const [isPending, setIsPending] = useState(false)
+  const [rememberMe, setRememberMe] = useState(true)
+
+  // onSubmit rather than <form action>: React resets the form after an
+  // action, which would wipe the email on a wrong password.
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const email = String(formData.get('email'))
+    setError(null)
+    setIsPending(true)
+    const { error } = await authClient.signIn.email({
+      email,
+      password: String(formData.get('password')),
+      rememberMe,
+      // Where the verification link lands, if one is sent.
+      callbackURL: '/',
+    })
+    setIsPending(false)
+    if (error?.code === 'EMAIL_NOT_VERIFIED') return onUnverified(email)
+    if (error) return setError(error.message ?? 'Something went wrong.')
+    // Already on /: re-render it with the session to show the signed-in home.
+    router.refresh()
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <EmailField />
+      <PasswordField autoComplete="current-password" />
+
+      <div className="flex items-center justify-between pt-1">
+        <Label className="text-body-sm text-on-surface-variant font-normal">
+          <Checkbox
+            checked={rememberMe}
+            onCheckedChange={(checked) => setRememberMe(checked)}
+          />
+          Remember this device
+        </Label>
+        {/* No reset flow yet. */}
+        <button
+          type="button"
+          className="text-brand text-label-sm underline-offset-4 hover:underline"
+        >
+          Forgot password?
+        </button>
+      </div>
+
+      <FormError error={error} />
+      <SubmitButton pending={isPending} pendingLabel="Signing in…">
+        Enter your circles
+      </SubmitButton>
+    </form>
+  )
+}
+
+function SignUpFields({
+  error,
+  setError,
+  onSignedUp,
+}: {
+  error: string | null
+  setError: (error: string | null) => void
+  onSignedUp: (email: string) => void
+}) {
+  const [isPending, setIsPending] = useState(false)
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const email = String(formData.get('email'))
+    setError(null)
+    setIsPending(true)
+    // Sends the verification email; its link signs in and comes back to /.
+    // An email that already has an account looks the same here (so emails
+    // can't be probed), but gets no email.
+    const { error } = await authClient.signUp.email({
+      name: String(formData.get('name')).trim(),
+      email,
+      password: String(formData.get('password')),
+      callbackURL: '/',
+    })
+    setIsPending(false)
+    if (error) return setError(error.message ?? 'Something went wrong.')
+    onSignedUp(email)
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="name" className="text-label-md">
+          Your name
+        </Label>
+        <Input
+          id="name"
+          name="name"
+          placeholder="How your circles will see you"
+          required
+          maxLength={60}
+          autoComplete="name"
+          trailingIcon={<User />}
+        />
+      </div>
+      <EmailField />
+      <PasswordField
+        autoComplete="new-password"
+        hint="At least 8 characters."
       />
-      <path
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-        fill="#34A853"
+      <FormError error={error} />
+      <SubmitButton pending={isPending} pendingLabel="Creating your account…">
+        Create account
+      </SubmitButton>
+    </form>
+  )
+}
+
+/**
+ * Waiting for the email to be verified. The link in the email verifies it,
+ * signs in and lands on /. Resending sends another (each link lasts 24h).
+ */
+function CheckInbox({
+  email,
+  resent,
+  onBack,
+}: {
+  email: string
+  /** Arrived here by signing in unverified: a fresh link was just sent. */
+  resent: boolean
+  onBack: () => void
+}) {
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>(
+    'idle',
+  )
+  async function resend() {
+    setStatus('sending')
+    const { error } = await authClient.sendVerificationEmail({
+      email,
+      callbackURL: '/',
+    })
+    setStatus(error ? 'error' : 'sent')
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-3 py-4 text-center">
+      <span className="bg-primary/10 text-brand flex size-14 items-center justify-center rounded-2xl">
+        <MailCheck className="size-7" />
+      </span>
+      <h2 className="text-headline-sm text-on-surface mt-2">
+        Check your inbox
+      </h2>
+      <p className="text-body-md text-on-surface-variant max-w-sm">
+        {resent
+          ? 'Your email isn’t verified yet. We’ve sent a fresh link to '
+          : 'We sent a link to '}
+        <strong className="text-on-surface font-semibold">{email}</strong>.
+        Click it to verify your email, and you’re in.
+      </p>
+      {process.env.NODE_ENV === 'development' && (
+        <p className="text-body-sm text-on-surface-variant">
+          Development: emails land in Mailpit,{' '}
+          <a
+            href="http://localhost:8025"
+            target="_blank"
+            rel="noreferrer"
+            className="text-brand underline-offset-4 hover:underline"
+          >
+            localhost:8025
+          </a>
+          .
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={status === 'sending' || status === 'sent'}
+          onClick={resend}
+        >
+          {status === 'sending'
+            ? 'Sending…'
+            : status === 'sent'
+              ? 'Sent again'
+              : 'Resend email'}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onBack}>
+          <ArrowLeft />
+          Back to sign in
+        </Button>
+      </div>
+      {status === 'error' && (
+        <p className="text-danger-foreground text-body-sm">
+          Couldn’t send it. Try again in a minute.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function EmailField() {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="email" className="text-label-md">
+        Email address
+      </Label>
+      <Input
+        id="email"
+        name="email"
+        type="email"
+        placeholder="you@domain.com"
+        required
+        autoComplete="email"
+        trailingIcon={<Mail />}
       />
-      <path
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-        fill="#FBBC05"
+    </div>
+  )
+}
+
+function PasswordField({
+  autoComplete,
+  hint,
+}: {
+  autoComplete: 'current-password' | 'new-password'
+  hint?: string
+}) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor="password" className="text-label-md">
+        Password
+      </Label>
+      <Input
+        id="password"
+        name="password"
+        type={show ? 'text' : 'password'}
+        placeholder="••••••••••••"
+        required
+        minLength={8}
+        autoComplete={autoComplete}
+        trailingIcon={
+          <button
+            type="button"
+            aria-label={show ? 'Hide password' : 'Show password'}
+            className="hover:text-on-surface -m-1 flex rounded-md p-1 transition-colors"
+            onClick={() => setShow(!show)}
+          >
+            {show ? <EyeOff /> : <Eye />}
+          </button>
+        }
       />
-      <path
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-        fill="#EA4335"
-      />
-    </svg>
+      {hint && <p className="text-body-sm text-on-surface-variant">{hint}</p>}
+    </div>
+  )
+}
+
+function FormError({ error }: { error: string | null }) {
+  if (!error) return null
+  return (
+    <Alert variant="danger">
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  )
+}
+
+function SubmitButton({
+  pending,
+  pendingLabel,
+  children,
+}: {
+  pending: boolean
+  pendingLabel: string
+  children: React.ReactNode
+}) {
+  return (
+    <Button
+      type="submit"
+      size="lg"
+      disabled={pending}
+      className="group shadow-primary/20 mt-2 w-full shadow-md"
+    >
+      {pending ? pendingLabel : children}
+      {!pending && (
+        <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+      )}
+    </Button>
   )
 }
