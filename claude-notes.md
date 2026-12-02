@@ -106,6 +106,15 @@ not-found UI with HTTP **200** (the shell's status is already sent) plus a
   `lib/auth.ts`.
 - `username` is an extra user field, derived from the email at sign-up
   (`databaseHooks` in `auth.ts`); clients can't set it.
+- **Ways in:** email and password (Sign up / Sign in tabs on `/`), Google
+  (when `GOOGLE_CLIENT_*` are set), and invite links (below).
+- **Email sign-ups must verify** before anything else: no session until the
+  emailed link is clicked (it signs you in and returns to `/`). Signing in
+  unverified sends a fresh link and shows "Check your inbox". Google and
+  invite sign-ups arrive verified. Google sign-in with an existing account's
+  email links to it only if that account is verified.
+- Adding someone by email only finds **verified** accounts, so nobody can
+  claim someone else's email to be added in their place.
 
 ### Environment
 
@@ -203,6 +212,8 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
 | `POST /api/videos` | Start a video upload: creates the video and returns a one-time Mux upload URL |
 | `GET /api/videos/[mediaId]` | A video's status (synced with Mux), and when ready the signed playback info. Uploader or circle members only |
 | `POST /api/webhooks/mux` | Mux's webhook (production; needs `MUX_WEBHOOK_SECRET`) |
+| `/invite/[token]` | An invite link: join the circle (see "Invites") |
+| `GET /invite/[token]/accept` | Joins once signed in as the invited email (Google returns here), then redirects to the circle |
 
 - **Writes** are Server Actions in `web/main/src/lib/actions/`: create
   circle, add member, create post, set/remove reaction and add comment (both
@@ -238,6 +249,38 @@ Tables are documented in `web/db/prisma/schema.prisma`. The main rules:
   browser caching works.
 - **Not done yet:** photos uploaded but never posted stay in storage; they
   need a periodic cleanup job.
+
+## Email
+
+- `web/main/src/lib/email/send.ts`: Resend in production
+  (`RESEND_API_KEY`), SMTP in development to **Mailpit** from
+  `docker-compose` (`SMTP_URL`), which catches everything: inbox at
+  http://localhost:8025, API at `/api/v1/…` (the browser tests read
+  verification and invite links from it). `EMAIL_FROM` is the sender.
+- Templates are React Email components in `lib/email/templates/`
+  (verification, invite), rendered to HTML and plain text.
+
+## Invites
+
+- **Adding someone** (Members tab, "Add member" or the "Add someone you
+  know" card): a verified account (username or email) is added right away;
+  any other email gets an invitation email; an unknown username is an
+  error.
+- **Tables:** `circle_invite_nodes` (one per email per circle) and
+  `circle_invite_link_nodes` (one per email sent, each with its own secret
+  and 4-week expiry), so resending never breaks an earlier email's link. A
+  link's secret is stored only as its SHA-256 (`lib/invites.ts`).
+- **`/invite/<secret>`** (`app/invite/[token]`): who invited you where.
+  Signed out: continue with Google, or join with a password
+  (`joinWithPasswordAction`: a new account, or an existing one, marked
+  verified since the link proves the email). Only the invited email can
+  accept; signed in as anyone else, it asks you to switch. Expired, used
+  and made-up links each get their own message.
+- **Accepting** (`acceptInvite`, one transaction) adds the member (added by
+  whoever invited them), marks the invite accepted and the email verified.
+  Google comes back through `/invite/<secret>/accept`, which does the same
+  when the emails match.
+- **Pending invites** are listed on the Members tab, each with Resend.
 
 ## Videos
 
