@@ -12,10 +12,48 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-export function SignInForm() {
+/** What to say when Google sign-in comes back with Better Auth's error code. */
+function googleErrorMessage(code: string) {
+  switch (code) {
+    case 'access_denied':
+      return 'Google sign-in was cancelled.'
+    case 'account_not_linked':
+    case 'unable_to_link_account':
+      return 'That email already has an account here. Sign in with your password.'
+    default:
+      return 'Couldn’t sign in with Google. Try again.'
+  }
+}
+
+export function SignInForm({
+  googleEnabled,
+  googleError,
+}: {
+  googleEnabled: boolean
+  googleError: string | null
+}) {
   const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(
+    googleError ? googleErrorMessage(googleError) : null,
+  )
   const [isPending, setIsPending] = useState(false)
+  const [isGooglePending, setIsGooglePending] = useState(false)
+
+  // Off to Google, and back to / (signed in, so on to your circle). On
+  // failure Google's callback lands on /?error=<code>, shown above.
+  async function signInWithGoogle() {
+    setError(null)
+    setIsGooglePending(true)
+    const { error } = await authClient.signIn.social({
+      provider: 'google',
+      callbackURL: '/',
+      errorCallbackURL: '/',
+    })
+    if (error) {
+      setIsGooglePending(false)
+      setError(error.message ?? 'Couldn’t sign in with Google. Try again.')
+    }
+  }
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
 
@@ -64,18 +102,28 @@ export function SignInForm() {
         </p>
       </div>
 
-      {/* Not wired up yet. */}
-      <Button type="button" variant="secondary" size="lg" className="w-full">
-        <GoogleIcon />
-        Continue with Google
-      </Button>
+      {googleEnabled && (
+        <>
+          <Button
+            type="button"
+            variant="secondary"
+            size="lg"
+            className="w-full"
+            disabled={isGooglePending}
+            onClick={signInWithGoogle}
+          >
+            <GoogleIcon />
+            {isGooglePending ? 'Opening Google…' : 'Continue with Google'}
+          </Button>
 
-      <div className="relative my-6 flex items-center justify-center">
-        <div className="bg-outline-variant/40 h-px w-full" />
-        <span className="bg-surface-container-lowest dark:bg-surface-container text-on-surface-variant absolute px-3 text-label-sm font-medium">
-          or continue with email
-        </span>
-      </div>
+          <div className="relative my-6 flex items-center justify-center">
+            <div className="bg-outline-variant/40 h-px w-full" />
+            <span className="bg-surface-container-lowest dark:bg-surface-container text-on-surface-variant absolute px-3 text-label-sm font-medium">
+              or continue with email
+            </span>
+          </div>
+        </>
+      )}
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">

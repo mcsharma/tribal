@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { isGoogleEnabled } from '@/lib/auth'
 import { getViewer } from '@/lib/dal/session'
 import { getViewerCircleList } from '@/lib/dal/circles'
 import { LAST_CIRCLE_COOKIE } from '@/lib/last-circle'
@@ -15,19 +16,32 @@ import { CreateCircleForm } from '@/components/circle/CreateCircleForm'
  *    or, with no circles yet, a prompt to start one.
  * Lives outside the (app) group so the signed-out view has no nav bar.
  */
-export default function HomePage() {
+export default function HomePage({ searchParams }: PageProps<'/'>) {
   // The session decides the whole page, so nothing can be prerendered
   // around it; the lookup is quick, so no visible fallback.
   return (
     <Suspense>
-      <Home />
+      <Home searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function Home() {
+async function Home({
+  searchParams,
+}: {
+  searchParams: PageProps<'/'>['searchParams']
+}) {
   const viewer = await getViewer()
-  if (!viewer) return <SignInScreen />
+  if (!viewer) {
+    // Google sends people back here with ?error=… when sign-in fails.
+    const { error } = await searchParams
+    return (
+      <SignInScreen
+        googleEnabled={isGoogleEnabled}
+        googleError={typeof error === 'string' ? error : null}
+      />
+    )
+  }
 
   const circles = await getViewerCircleList()
   if (circles.length > 0) {

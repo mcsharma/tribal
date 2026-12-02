@@ -46,7 +46,14 @@ export const auth = betterAuth({
   },
 
   session: { modelName: 'sessionNode' },
-  account: { modelName: 'accountNode' },
+  account: {
+    modelName: 'accountNode',
+    // Signing in with Google, with the email of an existing account, signs
+    // into that account (and links Google to it). Better Auth only does
+    // this when the existing account's email is verified too, so nobody
+    // can claim an email they don't own and catch its owner's sign-in.
+    accountLinking: { enabled: true, trustedProviders: ['google'] },
+  },
   verification: { modelName: 'verificationNode' },
 
   databaseHooks: {
