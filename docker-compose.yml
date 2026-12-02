@@ -29,6 +29,14 @@ services:
       - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
       - seaweedfs-data:/data
 
+  # Catches every email the app sends in development (production sends
+  # through Resend). Inbox UI: http://localhost:8025; SMTP on localhost:1025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - '1025:1025'
+      - '8025:8025'
+
 volumes:
   pgdata:
   seaweedfs-data:
