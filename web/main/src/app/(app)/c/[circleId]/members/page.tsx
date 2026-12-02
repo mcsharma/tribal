@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
-import { ArrowRight, NotebookPen, UserPlus } from 'lucide-react'
+import { MailPlus, NotebookPen, UserPlus } from 'lucide-react'
 import { parseSnowflake } from '@tribal/db'
 import { getCircleForViewer, getCircleMembers } from '@/lib/dal/circles'
-import type { CircleMemberDTO } from '@/lib/dal/dto'
+import { getPendingInvites } from '@/lib/dal/invites'
+import type { CircleMemberDTO, PendingInviteDTO } from '@/lib/dal/dto'
 import { formatDate } from '@/lib/format'
 import { UserAvatar } from '@/components/UserAvatar'
+import { AddSomeoneButton } from '@/components/circle/AddSomeoneButton'
+import { ResendInviteButton } from '@/components/circle/ResendInviteButton'
 
 export async function generateMetadata({
   params,
@@ -17,9 +20,9 @@ export async function generateMetadata({
 }
 
 /**
- * The Members tab: a card per member (oldest first), then a card for adding
- * someone. Adding itself is the header's "Add member" button for now; the
- * card's button does nothing yet.
+ * The Members tab: a card per member (oldest first), a card for adding
+ * someone (the same dialog as the header's "Add member"), and the invites
+ * still waiting, which any member can resend.
  */
 export default function MembersPage({
   params,
@@ -37,8 +40,15 @@ async function Members({
   params: PageProps<'/c/[circleId]/members'>['params']
 }) {
   const circleId = parseSnowflake((await params).circleId)
-  const members = circleId === null ? null : await getCircleMembers(circleId)
-  if (!members) notFound()
+  const [members, invites, circle] =
+    circleId === null
+      ? [null, null, null]
+      : await Promise.all([
+          getCircleMembers(circleId),
+          getPendingInvites(circleId),
+          getCircleForViewer(circleId),
+        ])
+  if (!members || !invites || !circle) notFound()
 
   return (
     <section
@@ -57,8 +67,9 @@ async function Members({
         {members.map((m) => (
           <MemberCard key={m.user.id} member={m} />
         ))}
-        <AddSomeoneCard />
+        <AddSomeoneCard circleId={circle.id} circleName={circle.name} />
       </ul>
+      {invites.length > 0 && <PendingInvites invites={invites} />}
     </section>
   )
 }
@@ -95,8 +106,13 @@ function MemberCard({ member: m }: { member: CircleMemberDTO }) {
   )
 }
 
-/** Not wired up yet: the header's "Add member" button is the way for now. */
-function AddSomeoneCard() {
+function AddSomeoneCard({
+  circleId,
+  circleName,
+}: {
+  circleId: string
+  circleName: string
+}) {
   return (
     <li className="border-outline-variant/60 flex min-h-56 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center">
       <span className="bg-primary/10 text-brand flex size-12 items-center justify-center rounded-xl">
@@ -108,14 +124,60 @@ function AddSomeoneCard() {
       <p className="text-body-sm text-on-surface-variant max-w-60">
         Everyone in a circle sees everything shared in it.
       </p>
-      <button
-        type="button"
-        className="border-primary/20 text-label-md text-brand hover:bg-primary/5 mt-2 flex items-center gap-1.5 rounded-full border px-4 py-1.5 transition-colors"
-      >
-        Add by username or email
-        <ArrowRight className="size-3.5" />
-      </button>
+      <AddSomeoneButton circleId={circleId} circleName={circleName} />
     </li>
+  )
+}
+
+/** Invites not accepted yet, newest first, each with Resend. */
+function PendingInvites({ invites }: { invites: PendingInviteDTO[] }) {
+  return (
+    <section
+      aria-labelledby="invites-heading"
+      className="mt-4 flex flex-col gap-3"
+    >
+      <div className="flex items-center gap-3">
+        <h2 id="invites-heading" className="text-headline-sm">
+          Invited
+        </h2>
+        <span className="border-outline-variant/50 text-label-sm text-on-surface-variant rounded-full border px-2.5 py-0.5">
+          {invites.length} waiting
+        </span>
+      </div>
+      <ul className="bg-surface-container-lowest dark:bg-surface-container-low border-outline-variant/30 divide-surface-container divide-y rounded-2xl border shadow-sm">
+        {invites.map((invite) => {
+          return (
+            <li
+              key={invite.id}
+              className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5"
+            >
+              <span className="bg-primary/10 text-brand flex size-9 shrink-0 items-center justify-center rounded-full">
+                <MailPlus className="size-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-label-md text-on-surface truncate">
+                  {invite.email}
+                </p>
+                <p
+                  className="text-label-sm text-on-surface-variant font-normal"
+                  suppressHydrationWarning
+                >
+                  {invite.invitedBy &&
+                    `Invited by ${invite.invitedBy.split(' ')[0]} · `}
+                  {invite.lastSentAt &&
+                    `Sent ${formatDate(invite.lastSentAt)} · `}
+                  {invite.expiresAt &&
+                    (invite.expired
+                      ? 'Link expired'
+                      : `Link works until ${formatDate(invite.expiresAt)}`)}
+                </p>
+              </div>
+              <ResendInviteButton inviteId={invite.id} />
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
