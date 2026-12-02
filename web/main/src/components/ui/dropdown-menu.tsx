@@ -44,7 +44,7 @@ function DropdownMenuContent({
   return (
     <DropdownMenuPortal>
       <DropdownMenuPositioner
-        className="max-h-(--available-height)"
+        className="z-50 max-h-(--available-height)"
         sideOffset={sideOffset}
         side={side}
         align={align}
@@ -242,7 +242,7 @@ function DropdownMenuSubContent({
   return (
     <DropdownMenuPortal>
       <DropdownMenuPositioner
-        className="max-h-(--available-height)"
+        className="z-50 max-h-(--available-height)"
         sideOffset={sideOffset}
         align={align}
       >
