@@ -52,7 +52,7 @@ async function Home({
 
   return (
     <AppShell>
-      <section className="bg-card mx-auto mt-6 flex max-w-xl flex-col gap-5 rounded-2xl p-6 shadow-sm md:p-8">
+      <section className="bg-surface-container-lowest dark:bg-surface-container-low border-outline-variant/30 mx-auto mt-6 flex max-w-xl flex-col gap-5 rounded-2xl border p-6 shadow-sm md:p-8">
         <div className="flex flex-col gap-1">
           <h1 className="text-headline-md">Start your first circle</h1>
           <p className="text-on-surface-variant">
