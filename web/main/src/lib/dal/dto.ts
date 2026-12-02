@@ -37,6 +37,19 @@ export type CircleMemberDTO = {
   isCreator: boolean
 }
 
+/** An invite to a circle not accepted yet (Members tab). */
+export type PendingInviteDTO = {
+  id: string
+  email: string
+  /** Who first invited them, if their account still exists. */
+  invitedBy: string | null
+  /** The latest invitation email: when it went out, and when its link expires. */
+  lastSentAt: string | null
+  expiresAt: string | null
+  /** Whether even the latest link has expired (Resend makes a new one). */
+  expired: boolean
+}
+
 export type PhotoDTO = {
   kind: 'photo'
   /** The photo's media ID — what the composer sends to attach it to a post. */

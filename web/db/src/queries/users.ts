@@ -10,8 +10,10 @@ export async function findUserByUsernameOrEmail(identifier: string) {
     value.includes('@') && !value.startsWith('@')
       ? { email: value.toLowerCase() }
       : { username: value.replace(/^@/, '').toLowerCase() }
-  return prisma.userNode.findUnique({
-    where,
+  // Only verified accounts: an unverified one may not belong to whoever
+  // owns that email (they get invited instead).
+  return prisma.userNode.findFirst({
+    where: { ...where, emailVerified: true },
     select: { id: true, name: true, username: true, image: true },
   })
 }

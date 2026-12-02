@@ -13,8 +13,12 @@ import type { UserSummaryDTO } from './dto'
  * Reads request headers (cookies) → it's runtime data, so with
  * cacheComponents any component calling it must render inside <Suspense>.
  */
+const getSession = cache(async () =>
+  auth.api.getSession({ headers: await headers() }),
+)
+
 export const getViewer = cache(async (): Promise<UserSummaryDTO | null> => {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const session = await getSession()
   if (!session) return null
   const { id, name, username, image } = session.user
   // Typed optional (the field is `required: false` so client sign-up input
@@ -23,3 +27,11 @@ export const getViewer = cache(async (): Promise<UserSummaryDTO | null> => {
   if (!username) throw new Error(`User ${id} has no username`)
   return { id, name, username, image: image ?? null }
 })
+
+/**
+ * The signed-in user's own email (lowercased), or null. Kept out of
+ * UserSummaryDTO, which describes other people too.
+ */
+export async function getViewerEmail(): Promise<string | null> {
+  return (await getSession())?.user.email.toLowerCase() ?? null
+}
