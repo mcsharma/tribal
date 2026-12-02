@@ -44,9 +44,12 @@ model UserNode {
 
   sessions          SessionNode[]
   accounts          AccountNode[]
-  circlesCreated    CircleNode[]       @relation("CircleCreator")
-  circleMemberships CircleMemberEdge[] @relation("CircleMember")
-  membersAdded      CircleMemberEdge[] @relation("CircleMemberAddedBy")
+  circlesCreated    CircleNode[]           @relation("CircleCreator")
+  circleMemberships CircleMemberEdge[]     @relation("CircleMember")
+  membersAdded      CircleMemberEdge[]     @relation("CircleMemberAddedBy")
+  invitesSent       CircleInviteNode[]     @relation("CircleInviteInvitedBy")
+  invitesAccepted   CircleInviteNode[]     @relation("CircleInviteAcceptedBy")
+  inviteLinksSent   CircleInviteLinkNode[] @relation("CircleInviteLinkSentBy")
   posts             PostNode[]
   media             MediaNode[]
   reactions         ReactionEdge[]
@@ -127,6 +130,7 @@ model CircleNode {
   members         CircleMemberEdge[]
   posts           PostNode[]
   feedbackTargets FeedbackTargetNode[]
+  invites         CircleInviteNode[]
 
   @@map("circle_nodes")
 }
@@ -145,6 +149,46 @@ model CircleMemberEdge {
   @@id([circleId, userId])
   @@index([userId]) // "which circles is this user in?"
   @@map("circle_member_edges")
+}
+
+// An invitation to a circle for someone not on Tribal yet, by email. One
+// per person per circle; each email sent for it is a link (below).
+model CircleInviteNode {
+  id           BigInt                 @id @default(dbgenerated("next_id()"))
+  circleId     BigInt                 @map("circle_id")
+  // Lowercased. Only an account with this (verified) email can accept.
+  email        String
+  // Who first invited them; null if that account is deleted.
+  invitedById  String?                @map("invited_by_id")
+  createdAt    DateTime               @default(now()) @map("created_at")
+  acceptedAt   DateTime?              @map("accepted_at")
+  acceptedById String?                @map("accepted_by_id")
+  circle       CircleNode             @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  invitedBy    UserNode?              @relation("CircleInviteInvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+  acceptedBy   UserNode?              @relation("CircleInviteAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+  links        CircleInviteLinkNode[]
+
+  @@unique([circleId, email])
+  @@map("circle_invite_nodes")
+}
+
+// One per invitation email sent (the first and every resend), each with its
+// own secret and expiry, so every email's link works until it expires.
+model CircleInviteLinkNode {
+  id        BigInt           @id @default(dbgenerated("next_id()"))
+  inviteId  BigInt           @map("invite_id")
+  // SHA-256 (hex) of the link's secret; the secret itself is only in the
+  // email.
+  tokenHash String           @unique @map("token_hash")
+  // Who sent this one (a resend may come from a different member).
+  sentById  String?          @map("sent_by_id")
+  sentAt    DateTime         @default(now()) @map("sent_at")
+  expiresAt DateTime         @map("expires_at")
+  invite    CircleInviteNode @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  sentBy    UserNode?        @relation("CircleInviteLinkSentBy", fields: [sentById], references: [id], onDelete: SetNull)
+
+  @@index([inviteId])
+  @@map("circle_invite_link_nodes")
 }
 
 // ─── Feedback targets ─────────────────────────────────────────────────────
