@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Flame } from 'lucide-react'
+import { AppMark } from '@/components/AppMark'
 import { getViewer } from '@/lib/dal/session'
 import { getViewerCircleList } from '@/lib/dal/circles'
 import { Button } from '@/components/ui/button'
@@ -16,9 +16,7 @@ export function NavBarFrame({ children }: { children: React.ReactNode }) {
           href="/"
           className="flex items-center gap-2 justify-self-start rounded-xl"
         >
-          <span className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-xl shadow-sm">
-            <Flame className="size-5" fill="currentColor" />
-          </span>
+          <AppMark className="size-9 rounded-xl shadow-sm" />
           <span className="font-heading text-headline-sm text-brand hidden sm:inline">
             Tribal
           </span>

@@ -2,12 +2,12 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Flame } from 'lucide-react'
 import { isGoogleEnabled } from '@/lib/auth'
 import { readInviteLink } from '@/lib/dal/invites'
 import { getViewer, getViewerEmail } from '@/lib/dal/session'
 import { isViewerInCircle } from '@/lib/dal/circles'
 import { Card } from '@/components/ui/card'
+import { AppMark } from '@/components/AppMark'
 import { InviteJoin } from '@/components/auth/InviteJoin'
 import { SignOutAndRetry } from '@/components/auth/SignOutAndRetry'
 
@@ -23,9 +23,7 @@ export default function InvitePage({ params }: PageProps<'/invite/[token]'>) {
   return (
     <main className="flex min-h-dvh flex-col items-center px-4 pt-10 pb-16 sm:pt-14">
       <header className="mb-8 flex items-center gap-3">
-        <span className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-xl shadow-md">
-          <Flame className="size-6" fill="currentColor" />
-        </span>
+        <AppMark className="size-10 rounded-xl shadow-md" />
         <span className="font-heading text-headline-lg text-on-surface">
           Tribal
         </span>

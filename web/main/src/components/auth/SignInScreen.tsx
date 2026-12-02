@@ -1,4 +1,5 @@
-import { EyeOff, Flame, HandHeart, Hourglass } from 'lucide-react'
+import { EyeOff, HandHeart, Hourglass } from 'lucide-react'
+import { AppMark } from '@/components/AppMark'
 import { SignInForm } from './SignInForm'
 
 // Stitch "sign_in_sign_up" screen: the signed-out home page (app/page.tsx).
@@ -24,9 +25,7 @@ export function SignInScreen({
           Private sanctuary
         </span>
         <div className="flex items-center gap-3">
-          <span className="bg-primary text-primary-foreground shadow-primary/20 flex size-10 items-center justify-center rounded-xl shadow-md">
-            <Flame className="size-6" fill="currentColor" />
-          </span>
+          <AppMark className="shadow-primary/20 size-10 rounded-xl shadow-md" />
           <h1 className="text-headline-lg sm:text-display-lg text-on-surface">
             Tribal
           </h1>
