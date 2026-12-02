@@ -2,8 +2,7 @@
 
 A new social media for close friends, without the clutter of public content.
 
-**Live:** https://tribal.mcsharma.dev (hosted on Railway; every push to
-`main` that touches `web/` deploys).
+**Live on:** https://tribal.mcsharma.dev
 
 Monorepo: everything web lives in `web/` (a pnpm
 workspace); non-web backends (e.g. a C++ offline feed generator) go in
@@ -11,7 +10,7 @@ workspace); non-web backends (e.g. a C++ offline feed generator) go in
 
 | Path        | What it is                                                                   |
 | ----------- | ---------------------------------------------------------------------------- |
-| `web/main`  | `@tribal/main` — the Next.js 16 app (App Router): pages, API routes, auth |
-| `web/db`    | `@tribal/db` — Prisma schema, migrations, seed, client, pure query functions |
-| `services/` | Standalone non-TS services. Empty for now.                                  |
+| `web/main`  | `@tribal/main` is the Next.js 16 app (App Router): pages, API routes, auth |
+| `web/db`    | `@tribal/db` contains Prisma schema, migrations, seed, client, pure query functions |
+| `services/` | Standalone non-TS services,                                  |
 | `docker-compose.yml` | Local Postgres on port **5433**                                    |
