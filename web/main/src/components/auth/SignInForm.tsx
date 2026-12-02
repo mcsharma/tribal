@@ -13,6 +13,7 @@ import {
   User,
 } from 'lucide-react'
 import { authClient } from '@/lib/auth-client'
+import { resendSignUpEmailAction } from '@/lib/actions/sign-up'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -334,11 +335,12 @@ function CheckInbox({
   )
   async function resend() {
     setStatus('sending')
-    const { error } = await authClient.sendVerificationEmail({
-      email,
-      callbackURL: '/',
-    })
-    setStatus(error ? 'error' : 'sent')
+    try {
+      await resendSignUpEmailAction(email)
+      setStatus('sent')
+    } catch {
+      setStatus('error')
+    }
   }
 
   return (

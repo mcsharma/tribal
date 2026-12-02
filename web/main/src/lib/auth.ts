@@ -5,6 +5,7 @@ import { nextCookies } from 'better-auth/next-js'
 import { createElement } from 'react'
 import { generateUniqueUsername, prisma } from '@tribal/db'
 import { sendEmail } from '@/lib/email/send'
+import { sendExistingAccountEmail } from '@/lib/email/sign-up-emails'
 import { VerifyEmail } from '@/lib/email/templates/VerifyEmail'
 
 // Reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the environment
@@ -35,6 +36,17 @@ export const auth = betterAuth({
     enabled: true,
     requireEmailVerification: true,
     minPasswordLength: 8,
+    // Signing up with an email that has an account looks like any sign-up
+    // (so emails can't be probed); this sends the email the screen promises:
+    // a fresh verification link if that account never verified, otherwise
+    // "you already have an account".
+    onExistingUserSignUp: async ({ user }) => {
+      if (user.emailVerified) await sendExistingAccountEmail(user)
+      else
+        await auth.api.sendVerificationEmail({
+          body: { email: user.email, callbackURL: '/' },
+        })
+    },
   },
   emailVerification: {
     sendOnSignUp: true,
